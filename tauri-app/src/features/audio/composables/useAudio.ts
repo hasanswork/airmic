@@ -121,7 +121,23 @@ export function useAudio() {
     }
   }
 
+  // MicYou BT: restarts the cable and Windows audio to free a blocked virtual mic
+  const repairing = ref(false);
+  async function repairAudio() {
+    if (repairing.value) return;
+    repairing.value = true;
+    try {
+      await command('repair_audio');
+    } catch (e) {
+      console.error('Audio repair failed:', e);
+    } finally {
+      repairing.value = false;
+    }
+  }
+
   return {
+    repairing,
+    repairAudio,
     outputReady,
     headsetMic,
     setHeadsetMic,

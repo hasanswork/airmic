@@ -730,6 +730,14 @@ const guideColorClass = computed(() => {
           <div class="text-center">
             <div class="text-lg font-extrabold leading-tight" :class="guideColorClass">{{ guideHeadline }}</div>
             <div class="text-xs text-on-surface-variant mt-1 max-w-[320px]">{{ guideSubline }}</div>
+            <button
+              v-if="outputBlocked"
+              @click="audio.repairAudio()"
+              :disabled="audio.repairing.value"
+              class="mt-2 h-8 px-4 rounded-full bg-error text-white text-xs font-bold transition-opacity hover:opacity-90 disabled:opacity-60"
+            >
+              {{ audio.repairing.value ? $t('app.guide.fixing') : $t('app.guide.fixNow') }}
+            </button>
           </div>
 
           <!-- Central Visualizer & Action Button -->

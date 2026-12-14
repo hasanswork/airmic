@@ -110,7 +110,9 @@
       "buttonStarting": "Starting...",
       "buttonStop": "Click to stop / disconnect",
       "headBlocked": "Virtual mic is blocked",
-      "subBlocked": "Another program is holding the virtual cable, so your voice cannot reach other apps. Close programs that use the microphone. MicYou keeps retrying by itself."
+      "subBlocked": "Another program is holding the virtual cable, so your voice cannot reach other apps. Click Fix it now and choose Yes when Windows asks.",
+      "fixNow": "Fix it now",
+      "fixing": "Fixing…"
     },
     "playback": {
       "off": "PC sound: off",

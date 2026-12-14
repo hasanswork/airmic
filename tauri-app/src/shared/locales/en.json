@@ -108,7 +108,9 @@
       "step3Done": "Receiving your voice",
       "buttonStart": "Click to start server",
       "buttonStarting": "Starting...",
-      "buttonStop": "Click to stop / disconnect"
+      "buttonStop": "Click to stop / disconnect",
+      "headBlocked": "Virtual mic is blocked",
+      "subBlocked": "Another program is holding the virtual cable, so your voice cannot reach other apps. Close programs that use the microphone. MicYou keeps retrying by itself."
     },
     "playback": {
       "off": "PC sound: off",

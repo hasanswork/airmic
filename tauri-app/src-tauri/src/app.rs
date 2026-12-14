@@ -168,6 +168,7 @@ pub fn run() {
             commands::server::set_mute_state,
             commands::server::set_playback,
             commands::server::set_mic_source,
+            commands::server::get_output_ready,
             commands::server::set_spectrum_streaming,
             commands::server::exit_app,
             commands::audio::get_audio_devices,

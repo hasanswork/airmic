@@ -50,6 +50,12 @@ pub fn set_mute_state(state: State<'_, ServerState>, is_muted: bool) {
     state.controls().set_muted(is_muted);
 }
 
+/// MicYou BT: false while the virtual microphone device cannot be opened.
+#[tauri::command]
+pub fn get_output_ready(state: State<'_, ServerState>) -> bool {
+    state.audio_output.is_open()
+}
+
 #[tauri::command]
 pub async fn set_mic_source(state: State<'_, ServerState>, headset: bool) -> Result<(), String> {
     let controls = state.controls();

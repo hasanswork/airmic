@@ -36,7 +36,7 @@
       </button>
 
       <!-- Plugin pages sit below the built-in sections -->
-      <template v-if="pluginPanels.length > 0">
+      <template v-if="false">
         <div class="my-2 mx-3 h-px bg-border/70"></div>
         <button
           v-for="panel in pluginPanels"
@@ -156,11 +156,7 @@ import { useI18n } from 'vue-i18n';
 import {
   Info,
   LayoutPanelTop,
-  Mic,
-  Palette,
-  Puzzle,
   Settings as SettingsIcon,
-  SlidersHorizontal,
   X,
 } from '@lucide/vue';
 import { appWindow, onEvent } from '@/platform';
@@ -249,10 +245,6 @@ function startDrag(e: MouseEvent) {
 
 const baseSections = [
   { id: 'general', nameKey: 'settings.categories.general', icon: SettingsIcon },
-  { id: 'appearance', nameKey: 'settings.categories.appearance', icon: Palette },
-  { id: 'audio', nameKey: 'settings.categories.audio', icon: Mic },
-  { id: 'equalizer', nameKey: 'settings.equalizer.title', icon: SlidersHorizontal },
-  { id: 'plugins', nameKey: 'settings.categories.plugins', icon: Puzzle },
   { id: 'about', nameKey: 'settings.categories.about', icon: Info },
 ];
 

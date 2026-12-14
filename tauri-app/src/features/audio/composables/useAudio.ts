@@ -1,4 +1,4 @@
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue';
 import { command, onEvent, type AudioMetrics, type PlaybackStatus } from '@/platform';
 import { useListeners } from '@/shared/lib/listeners';
 
@@ -18,6 +18,9 @@ export function useAudio() {
 
   // MicYou BT: whether this PC's sound is being sent to the phone
   const playback = ref<PlaybackStatus>({ enabled: false });
+
+  // MicYou BT: false while Windows refuses to open the virtual microphone device
+  const outputReady = ref(true);
 
   // MicYou BT: whether the phone uses its headset's microphone; null until the phone says
   const headsetMic = ref<boolean | null>(null);
@@ -52,6 +55,14 @@ export function useAudio() {
   }
 
   onMounted(() => {
+    const checkOutput = () => {
+      command('get_output_ready')
+        .then((ready) => { outputReady.value = ready; })
+        .catch(() => {});
+    };
+    checkOutput();
+    const outputTimer = window.setInterval(checkOutput, 2000);
+    onUnmounted(() => window.clearInterval(outputTimer));
     const hideUdpWarning = () => {
       showUdpWarning.value = false;
     };
@@ -111,6 +122,7 @@ export function useAudio() {
   }
 
   return {
+    outputReady,
     headsetMic,
     setHeadsetMic,
     playback,

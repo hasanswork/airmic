@@ -5,8 +5,8 @@ import { useI18n } from 'vue-i18n';
 
 // UI icons imported from lucide-vue
 import { 
-  Mic, Wifi, Globe, ChevronDown, CheckCircle2, Settings, 
-  Link, Unlink, RefreshCw, ActivitySquare as MonitoringIcon, X, Minus, 
+  Globe, ChevronDown, CheckCircle2, Settings, 
+  Link, Unlink, RefreshCw, X, Minus, 
   VolumeX, Volume2, Headphones, Music, QrCode as QrCodeIcon, Loader2, Check, Smartphone, MonitorSpeaker 
 } from '@lucide/vue';
 
@@ -481,7 +481,19 @@ const guideSteps = computed(() => {
     { label: hasAudio ? t('app.guide.step3Done') : t('app.guide.step3'), state: stepState(hasAudio, phoneOn) },
   ];
 });
+// The cable can be held by another program; the app keeps retrying meanwhile.
+const outputBlocked = computed(
+  () => !audio.outputReady.value && server.serverState.value !== 'idle',
+);
+// Only Wi-Fi is offered; an older saved choice of USB or Web is put back.
+watch(
+  () => server.connectionMode.value,
+  (mode) => { if (mode !== 'wifi') server.connectionMode.value = 'wifi'; },
+  { immediate: true },
+);
+watch(pocketMode, (on) => { if (on) pocketMode.value = false; }, { immediate: true });
 const guideHeadline = computed(() => {
+  if (outputBlocked.value) return t('app.guide.headBlocked');
   switch (server.serverState.value) {
     case 'starting': return t('app.guide.headStarting');
     case 'connecting': return t('app.guide.headWaiting');
@@ -490,6 +502,7 @@ const guideHeadline = computed(() => {
   }
 });
 const guideSubline = computed(() => {
+  if (outputBlocked.value) return t('app.guide.subBlocked');
   const st = server.serverState.value;
   const mode = server.connectionMode.value;
   if (st === 'connecting') {
@@ -527,6 +540,7 @@ const playbackTitle = computed(() => {
   return t('app.playback.hint');
 });
 const guideColorClass = computed(() => {
+  if (outputBlocked.value) return 'text-error';
   switch (server.serverState.value) {
     case 'streaming': return 'text-emerald-600';
     case 'connecting': return 'text-amber-600';
@@ -658,37 +672,6 @@ const guideColorClass = computed(() => {
       <div class="relative flex flex-1 gap-3 min-h-0">
         <!-- Left Panel -->
         <div class="flex flex-col gap-3 transition-all duration-300" :class="audio.showMonitoringPanel.value ? 'w-[28%]' : 'w-[38%]'">
-          <!-- Mode Card -->
-          <div class="haze-surface rounded-2xl p-3 flex flex-col gap-2">
-            <span class="text-xs text-on-surface-variant font-medium">{{ $t('app.connectionMode') }}</span>
-            <div class="flex gap-1.5">
-              <button
-                @click="server.connectionMode.value = 'wifi'"
-                class="flex-1 flex flex-col items-center justify-center py-2 rounded-xl transition-all duration-300 hover:-translate-y-0.5 active:scale-95"
-                :class="server.connectionMode.value === 'wifi' ? 'bg-primary text-on-primary shadow-[0_0_16px_0] shadow-primary/30' : 'bg-surface-variant/40 text-on-surface-variant hover:bg-surface-variant/70 hover:shadow-md'"
-              >
-                <Wifi class="w-4 h-4 mb-1" />
-                <span class="text-[10px] font-medium">Wi-Fi</span>
-              </button>
-              <button
-                @click="server.connectionMode.value = 'usb'"
-                class="flex-1 flex flex-col items-center justify-center py-2 rounded-xl transition-all duration-300 hover:-translate-y-0.5 active:scale-95"
-                :class="server.connectionMode.value === 'usb' ? 'bg-primary text-on-primary shadow-[0_0_16px_0] shadow-primary/30' : 'bg-surface-variant/40 text-on-surface-variant hover:bg-surface-variant/70 hover:shadow-md'"
-              >
-                <Mic class="w-4 h-4 mb-1" />
-                <span class="text-[10px] font-medium">USB</span>
-              </button>
-              <button
-                @click="server.connectionMode.value = 'web'"
-                class="flex-1 flex flex-col items-center justify-center py-2 rounded-xl transition-all duration-300 hover:-translate-y-0.5 active:scale-95"
-                :class="server.connectionMode.value === 'web' ? 'bg-primary text-on-primary shadow-[0_0_16px_0] shadow-primary/30' : 'bg-surface-variant/40 text-on-surface-variant hover:bg-surface-variant/70 hover:shadow-md'"
-              >
-                <Globe class="w-4 h-4 mb-1" />
-                <span class="text-[10px] font-medium">Web</span>
-              </button>
-            </div>
-          </div>
-
           <!-- Port Card -->
           <div v-if="server.connectionMode.value !== 'web'" class="haze-surface rounded-2xl p-3 flex flex-col gap-2">
             <span class="text-xs text-on-surface-variant font-medium">{{ $t('app.port') }}</span>
@@ -850,10 +833,6 @@ const guideColorClass = computed(() => {
           >
             <VolumeX v-if="audio.isMuted.value" class="w-4 h-4" />
             <Volume2 v-else class="w-4 h-4" />
-          </button>
-
-          <button @click="audio.showMonitoringPanel.value = !audio.showMonitoringPanel.value" class="w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-90" :class="audio.showMonitoringPanel.value ? 'bg-primary/20 text-primary hover:bg-primary/30' : 'bg-surface-variant/40 hover:bg-surface-variant text-on-surface-variant'" :title="$t('app.monitoring.title')">
-            <MonitoringIcon class="w-4 h-4" />
           </button>
 
           <button @click="openSettings" class="w-10 h-10 rounded-full bg-surface-variant/40 hover:bg-surface-variant flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-90">

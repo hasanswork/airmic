@@ -22,7 +22,7 @@ use std::time::{Duration, Instant};
 const HEALTH_CHECK_INTERVAL: Duration = Duration::from_millis(500);
 /// Delay before reopening a failed stream, doubled per failed attempt.
 const REOPEN_BACKOFF_MIN: Duration = Duration::from_secs(1);
-const REOPEN_BACKOFF_MAX: Duration = Duration::from_secs(30);
+const REOPEN_BACKOFF_MAX: Duration = Duration::from_secs(5);
 /// An open stream whose data callback has not run for this long is treated
 /// as failed. Device periods are tens of milliseconds, so this only trips
 /// when the backend stopped calling back.
@@ -97,6 +97,15 @@ impl Recovery {
         self.stall = Some(StallDetector::new(manager.callback_ticks(), Instant::now()));
     }
 
+    /// MicYou BT: the first open failed (for example another program holds the
+    /// device). Keep trying instead of staying silent until the app restarts.
+    fn open_failed(&mut self, device: Option<String>, buffer_ms: usize) {
+        self.target = Some((device, buffer_ms));
+        self.backoff = REOPEN_BACKOFF_MIN;
+        self.retry_at = Some(Instant::now() + self.backoff);
+        self.stall = None;
+    }
+
     fn poll(&mut self, manager: &mut micyou_audio::AudioOutputManager) {
         let failed = manager.take_stream_failure();
         let stalled = match &mut self.stall {
@@ -146,6 +155,8 @@ pub struct AudioOutputHandle {
     /// the device thread on every command and health tick. The audio thread reads it per
     /// packet, so it must never wait on a device thread busy reopening.
     queued_ms: Arc<AtomicU64>,
+    /// MicYou BT: whether the output stream is open, published by the device thread.
+    open: Arc<AtomicBool>,
     thread: std::sync::Mutex<Option<std::thread::JoinHandle<()>>>,
 }
 
@@ -161,6 +172,8 @@ impl AudioOutputHandle {
         let (tx, rx) = mpsc::channel::<AudioOutputCommand>();
         let queued_ms = Arc::new(AtomicU64::new(0));
         let published = queued_ms.clone();
+        let open = Arc::new(AtomicBool::new(false));
+        let published_open = open.clone();
         let thread = std::thread::Builder::new()
             .name("micyou-output".into())
             .spawn(move || {
@@ -173,6 +186,7 @@ impl AudioOutputHandle {
                     // this replaces: the DSP's underrun check compares the
                     // level the device has drained down to, not a full ring.
                     published.store(manager.queued_ms().to_bits(), Ordering::Relaxed);
+                    published_open.store(manager.is_open(), Ordering::Relaxed);
                     match cmd {
                         Ok(AudioOutputCommand::Open(device, buffer_ms, reply)) => {
                             let ok = if manager.is_open() {
@@ -186,10 +200,12 @@ impl AudioOutputHandle {
                                     }
                                     Err(e) => {
                                         log::error!("[Audio] Failed to open output device: {e}");
+                                        recovery.open_failed(device, buffer_ms);
                                         false
                                     }
                                 }
                             };
+                            published_open.store(manager.is_open(), Ordering::Relaxed);
                             let _ = reply.send(ok);
                         }
                         Ok(AudioOutputCommand::Push(data, channels)) => {
@@ -215,6 +231,7 @@ impl AudioOutputHandle {
         Self {
             tx,
             queued_ms,
+            open,
             thread: std::sync::Mutex::new(thread),
         }
     }
@@ -254,6 +271,11 @@ impl AudioOutputHandle {
 
     pub fn set_monitoring(&self, enabled: bool) {
         let _ = self.tx.send(AudioOutputCommand::SetMonitoring(enabled));
+    }
+
+    /// MicYou BT: whether sound can currently reach the virtual microphone.
+    pub fn is_open(&self) -> bool {
+        self.open.load(Ordering::Relaxed)
     }
 
     /// Milliseconds of audio currently queued in the output ring buffer.

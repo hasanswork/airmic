@@ -183,14 +183,6 @@ fun MobileSettingsPage(
             item { SectionHeader(stringResource(R.string.generalSection)) }
             generalSettingsItems(state, viewModel, containerColor, enableHaze, hazeState)
 
-            // Appearance Section
-            item { SectionHeader(stringResource(R.string.appearanceSection)) }
-            appearanceSettingsItems(state, viewModel, containerColor, enableHaze, hazeState)
-
-            // Audio Section
-            item { SectionHeader(stringResource(R.string.audioSection)) }
-            audioSettingsItems(state, viewModel, containerColor, enableHaze, hazeState)
-
             // About Section
             item { SectionHeader(stringResource(R.string.aboutSection)) }
             aboutSettingsItems(
@@ -289,99 +281,6 @@ private fun LazyListScope.generalSettingsItems(
                 hazeState = hazeState,
                 enableHaze = enableHaze
             )
-        }
-
-        items.add { isFirst, isLast ->
-            ExpressiveSettingsDropdownItem(
-                headline = stringResource(R.string.transportProtocolLabel),
-                selected = state.transportProtocol,
-                options = TransportProtocol.entries.toList(),
-                labelProvider = { it.label },
-                onSelect = { viewModel.setTransportProtocol(it) },
-                isFirst = isFirst,
-                isLast = isLast,
-                containerColor = containerColor,
-                hazeState = hazeState,
-                enableHaze = enableHaze
-            )
-        }
-
-        items.add { isFirst, isLast ->
-            ExpressiveSettingsSwitchItem(
-                headline = stringResource(R.string.autoStartLabel),
-                supporting = stringResource(R.string.autoStartDesc),
-                checked = state.autoStart,
-                onCheckedChange = { viewModel.setAutoStart(it) },
-                isFirst = isFirst,
-                isLast = isLast,
-                containerColor = containerColor,
-                hazeState = hazeState,
-                enableHaze = enableHaze
-            )
-        }
-
-        items.add { isFirst, isLast ->
-            ExpressiveSettingsSwitchItem(
-                headline = stringResource(R.string.autoReconnectLabel),
-                supporting = stringResource(R.string.autoReconnectDesc),
-                checked = state.autoReconnect,
-                onCheckedChange = { viewModel.setAutoReconnect(it) },
-                isFirst = isFirst,
-                isLast = isLast,
-                containerColor = containerColor,
-                hazeState = hazeState,
-                enableHaze = enableHaze
-            )
-        }
-
-        if (state.autoReconnect) {
-            items.add { isFirst, isLast ->
-                ExpressiveSettingsDropdownItem(
-                    headline = stringResource(R.string.reconnectRetryCountLabel),
-                    selected = state.reconnectRetryCount,
-                    options = listOf(1, 2, 3, 5, 10, 20),
-                    labelProvider = { getString(R.string.reconnectRetryCountValue, it) },
-                    onSelect = { viewModel.setReconnectRetryCount(it) },
-                    isFirst = isFirst,
-                    isLast = isLast,
-                    containerColor = containerColor,
-                    hazeState = hazeState,
-                    enableHaze = enableHaze
-                )
-            }
-
-            items.add { isFirst, isLast ->
-                ExpressiveSettingsDropdownItem(
-                    headline = stringResource(R.string.reconnectIntervalLabel),
-                    selected = state.reconnectIntervalSeconds,
-                    options = listOf(3, 5, 10, 15, 30, 60),
-                    labelProvider = { getString(R.string.reconnectIntervalValue, it) },
-                    onSelect = { viewModel.setReconnectIntervalSeconds(it) },
-                    isFirst = isFirst,
-                    isLast = isLast,
-                    containerColor = containerColor,
-                    hazeState = hazeState,
-                    enableHaze = enableHaze
-                )
-            }
-
-            items.add { isFirst, isLast ->
-                ExpressiveSettingsDropdownItem(
-                    headline = stringResource(R.string.reconnectPeriodicLabel),
-                    selected = state.reconnectPeriodicMinutes,
-                    options = listOf(0, 1, 2, 5, 10, 30, 60),
-                    labelProvider = {
-                        if (it == 0) getString(R.string.reconnectPeriodicOff)
-                        else getString(R.string.reconnectPeriodicValue, it)
-                    },
-                    onSelect = { viewModel.setReconnectPeriodicMinutes(it) },
-                    isFirst = isFirst,
-                    isLast = isLast,
-                    containerColor = containerColor,
-                    hazeState = hazeState,
-                    enableHaze = enableHaze
-                )
-            }
         }
 
         items.add { isFirst, isLast ->

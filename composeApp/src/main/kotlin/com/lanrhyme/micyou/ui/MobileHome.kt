@@ -467,64 +467,6 @@ private fun ConnectionConfigCard(
             modifier = Modifier.padding(12.dp).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Mode label
-            Text(
-                stringResource(R.string.connectionModeLabel),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            // Mode selector
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                val modes = listOf(
-                    ConnectionMode.Wifi to (stringResource(R.string.modeWifi) to Icons.Rounded.Wifi),
-                    ConnectionMode.Usb to (stringResource(R.string.modeUsb) to Icons.Rounded.Usb)
-                )
-
-                modes.forEach { (mode, info) ->
-                    val (label, icon) = info
-                    val isSelected = state.mode == mode
-
-                    val bgColor by animateColorAsState(
-                        targetValue = if (isSelected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.surfaceContainerHighest,
-                        animationSpec = tween(200)
-                    )
-    val contentColor by animateColorAsState(
-                        targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                        animationSpec = tween(200)
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .clip(MaterialTheme.shapes.medium)
-                            .background(bgColor)
-                            .hoverable(interactionSource = remember { MutableInteractionSource() })
-                            .clickable { viewModel.setMode(mode) }
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Icon(icon, null, tint = contentColor, modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                label,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = contentColor,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-            }
-
-
-
             // Discovered devices list (WiFi mode only, always visible during connection)
             if (state.mode == ConnectionMode.Wifi) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

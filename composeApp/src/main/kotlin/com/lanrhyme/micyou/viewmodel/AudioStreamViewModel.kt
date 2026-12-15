@@ -115,6 +115,12 @@ class AudioStreamViewModel : ViewModel() {
     private var reconnectGeneration = 0L
     private var reconnectJob: Job? = null
 
+    private companion object {
+        const val RECONNECT_FAST_ATTEMPTS = 6
+        const val RECONNECT_FAST_MS = 5_000L
+        const val RECONNECT_SLOW_MS = 15_000L
+    }
+
     init {
         loadSettings()
         setupAudioEngineObservers()
@@ -129,7 +135,8 @@ class AudioStreamViewModel : ViewModel() {
             "WifiUdp" -> ConnectionMode.Wifi
             else -> try { ConnectionMode.valueOf(savedModeName) } catch(e: Exception) { ConnectionMode.Wifi }
         }
-        val effectiveMode = savedMode
+        // This build connects over Wi-Fi only.
+        val effectiveMode = ConnectionMode.Wifi
         val savedProtocolName = settings.getString("transport_protocol", TransportProtocol.Both.name)
         val savedProtocol = try { TransportProtocol.valueOf(savedProtocolName) } catch(e: Exception) { TransportProtocol.Both }
     val savedIp = settings.getString("ip_address", "192.168.1.5")
@@ -179,7 +186,8 @@ class AudioStreamViewModel : ViewModel() {
                 when (state) {
                     StreamState.Error -> if (previous != StreamState.Error) scheduleAutoReconnect()
                     StreamState.Idle -> if (previous != StreamState.Idle) cancelAutoReconnect()
-                    StreamState.Connecting, StreamState.Streaming -> Unit
+                    StreamState.Streaming -> rememberConnectedPc()
+                    StreamState.Connecting -> Unit
                 }
             }
         }
@@ -524,24 +532,13 @@ class AudioStreamViewModel : ViewModel() {
     fun onStartupPermissionsGranted() {
         if (startupAutoConnectConsumed) return
         startupAutoConnectConsumed = true
-        if (settings.getBoolean("auto_start", false)) {
-            Logger.i("AudioStreamViewModel", "Auto start is on: connecting at launch")
-            startStream()
-        }
+        if (isStreamActive()) return
+        Logger.i("AudioStreamViewModel", "Connecting at launch")
+        scheduleAutoReconnect(immediate = true)
     }
 
-    /** Cancel a pending retry immediately when the option is switched off. */
-    fun onAutoReconnectChanged() {
-        if (!autoReconnectEnabled()) {
-            cancelAutoReconnect()
-        } else if (_uiState.value.streamState == StreamState.Error) {
-            // Switched on while already disconnected: start retrying right away.
-            scheduleAutoReconnect()
-        }
-    }
-
-    private fun autoReconnectEnabled(): Boolean =
-        settings.getBoolean("auto_reconnect", false)
+    /** Kept for the settings model; reconnecting is always on in this build. */
+    fun onAutoReconnectChanged() = Unit
 
     private fun isStreamActive(): Boolean {
         // The engine is authoritative: the uiState mirror is collected
@@ -557,87 +554,86 @@ class AudioStreamViewModel : ViewModel() {
     }
 
     /**
-     * A disconnect (or a failed attempt) arrives as [StreamState.Error]. Retry
-     * `reconnect_retry_count` times every `reconnect_interval_seconds`; when
-     * `reconnect_periodic_minutes` is not Off, repeat the same burst after that
-     * many minutes until the user stops or the connection comes back.
+     * A disconnect (or a failed attempt) arrives as [StreamState.Error]. Keep
+     * trying until the connection is back or the user presses Stop: every
+     * [RECONNECT_FAST_MS] at first, then every [RECONNECT_SLOW_MS].
      */
-    private fun scheduleAutoReconnect() {
-        if (!autoReconnectEnabled()) return
+    private fun scheduleAutoReconnect(immediate: Boolean = false) {
         if (reconnectJob?.isActive == true) return
         val generation = ++reconnectGeneration
         reconnectJob = auxiliaryScope.launch {
-            runAutoReconnectLoop(generation)
+            runAutoReconnectLoop(generation, immediate)
         }
     }
 
-    private suspend fun runAutoReconnectLoop(generation: Long) {
-        val retries = settings.getInt("reconnect_retry_count", 5).coerceIn(1, 20)
-        val intervalMs = settings.getInt("reconnect_interval_seconds", 5).coerceIn(1, 120) * 1000L
-        val periodicMinutes = settings.getInt("reconnect_periodic_minutes", 5).coerceIn(0, 60)
-        val periodicText =
-            if (periodicMinutes > 0) "then every $periodicMinutes min" else "no periodic retry"
-        Logger.i(
-            "AudioStreamViewModel",
-            "Auto reconnect armed: $retries attempt(s), ${intervalMs / 1000}s apart, $periodicText"
-        )
-
-        var round = 0
-        while (reconnectGeneration == generation && autoReconnectEnabled()) {
-            round++
-            if (round > 1) {
-                if (periodicMinutes <= 0) break
-                delay(periodicMinutes * 60_000L)
-                if (reconnectGeneration != generation || !autoReconnectEnabled()) break
+    private suspend fun runAutoReconnectLoop(generation: Long, immediate: Boolean) {
+        Logger.i("AudioStreamViewModel", "Auto reconnect armed")
+        var attempt = 0
+        while (reconnectGeneration == generation) {
+            if (isStreamActive()) break
+            if (!(immediate && attempt == 0)) {
+                delay(if (attempt < RECONNECT_FAST_ATTEMPTS) RECONNECT_FAST_MS else RECONNECT_SLOW_MS)
             }
+            if (reconnectGeneration != generation) break
+            if (isStreamActive()) break
 
-            var attempt = 0
-            var connected = false
-            while (attempt < retries && reconnectGeneration == generation && autoReconnectEnabled()) {
-                if (isStreamActive()) {
-                    connected = true
-                    break
-                }
-                // The saved target can never connect; stop instead of looping on it.
-                if (_uiState.value.ipAddress.isBlank()) break
-
-                delay(intervalMs)
-                if (reconnectGeneration != generation) break
-                if (isStreamActive()) {
-                    connected = true
-                    break
-                }
-
-                attempt++
-                Logger.i("AudioStreamViewModel", "Auto reconnect attempt $attempt/$retries (round $round)")
-                try {
-                    startStreamInternal(autoReconnectAttempt = true)
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Logger.w("AudioStreamViewModel", "Auto reconnect attempt $attempt failed: ${e.message}")
-                }
-                if (_audioEngine.currentStreamState() == StreamState.Streaming) {
-                    connected = true
-                    break
-                }
+            attempt++
+            // The PC's address changes with the network, so follow what discovery sees.
+            adoptDiscoveredPc()
+            if (_uiState.value.ipAddress.isBlank()) {
+                continue
             }
-
-            if (connected) {
+            Logger.i("AudioStreamViewModel", "Auto reconnect attempt $attempt to ${_uiState.value.ipAddress}")
+            try {
+                startStreamInternal(autoReconnectAttempt = true)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.w("AudioStreamViewModel", "Auto reconnect attempt $attempt failed: ${e.message}")
+            }
+            if (reconnectGeneration != generation) break
+            if (_audioEngine.currentStreamState() == StreamState.Streaming) {
                 Logger.i("AudioStreamViewModel", "Auto reconnect succeeded")
                 break
             }
-            if (_uiState.value.ipAddress.isBlank()) break
+            // Drop stale entries from the previous network before the next try.
+            restartDiscovery()
         }
-
         if (reconnectGeneration == generation) {
             reconnectJob = null
-            // Retries are silent; after giving up (or when the periodic retry is
-            // Off) surface the last error so the user can act on it.
-            if (!isStreamActive() && _uiState.value.streamState == StreamState.Error) {
-                _uiState.update { it.copy(showErrorDialog = it.errorMessage != null) }
-            }
         }
+    }
+
+    /**
+     * Points the connection at the PC that discovery currently sees when the
+     * saved address is not among the PCs on this network. With several PCs
+     * visible, only the one connected to last is taken.
+     */
+    private fun adoptDiscoveredPc() {
+        val all = discoveredDevices.value
+        if (all.isEmpty()) return
+        val state = _uiState.value
+        val savedIp = state.ipAddress.trim()
+        if (all.any { it.hostAddress == savedIp && it.port.toString() == state.port }) return
+        // An IPv6 link-local address needs a scope the socket does not get here.
+        val devices = all.filter { ':' !in it.hostAddress }.ifEmpty { return }
+        val lastName = settings.getString("last_pc_name", "")
+        val pick = devices.firstOrNull { it.name == lastName }
+            ?: devices.singleOrNull()
+            ?: return
+        Logger.i("AudioStreamViewModel", "Following ${pick.name} to ${pick.hostAddress}:${pick.port}")
+        setIp(pick.hostAddress)
+        setPort(pick.port.toString())
+    }
+
+    /** Remembers which PC a working connection belongs to, for [adoptDiscoveredPc]. */
+    private fun rememberConnectedPc() {
+        val state = _uiState.value
+        val ip = state.ipAddress.trim()
+        val match = discoveredDevices.value.firstOrNull {
+            it.hostAddress == ip && it.port.toString() == state.port
+        } ?: return
+        settings.putString("last_pc_name", match.name)
     }
 
     fun close(): Job = synchronized(closeLock) {

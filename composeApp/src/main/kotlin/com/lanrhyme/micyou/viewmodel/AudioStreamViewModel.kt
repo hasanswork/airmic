@@ -117,7 +117,8 @@ class AudioStreamViewModel : ViewModel() {
 
     private companion object {
         const val RECONNECT_FAST_ATTEMPTS = 6
-        const val RECONNECT_FAST_MS = 5_000L
+        const val RECONNECT_FIRST_MS = 1_000L
+        const val RECONNECT_FAST_MS = 3_000L
         const val RECONNECT_SLOW_MS = 15_000L
     }
 
@@ -572,7 +573,13 @@ class AudioStreamViewModel : ViewModel() {
         while (reconnectGeneration == generation) {
             if (isStreamActive()) break
             if (!(immediate && attempt == 0)) {
-                delay(if (attempt < RECONNECT_FAST_ATTEMPTS) RECONNECT_FAST_MS else RECONNECT_SLOW_MS)
+                delay(
+                    when {
+                        attempt == 0 -> RECONNECT_FIRST_MS
+                        attempt < RECONNECT_FAST_ATTEMPTS -> RECONNECT_FAST_MS
+                        else -> RECONNECT_SLOW_MS
+                    }
+                )
             }
             if (reconnectGeneration != generation) break
             if (isStreamActive()) break

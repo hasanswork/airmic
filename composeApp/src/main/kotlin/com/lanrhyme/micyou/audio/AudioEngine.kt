@@ -661,7 +661,7 @@ class AudioEngine constructor() {
                             tcpSocket = withTimeoutOrNull(TCP_CONNECT_TIMEOUT_MS) {
                                 socketBuilder.tcp().connect(targetIp, port) {
                                     keepAlive = true
-                                    socketTimeout = 10000L
+                                    socketTimeout = 60000L
                                     noDelay = true
                                 }
                             } ?: throw java.net.SocketTimeoutException(

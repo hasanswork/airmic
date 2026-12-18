@@ -47,6 +47,8 @@ const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(5);
 const MAX_CONCURRENT_CLIENTS: usize = 64;
 // MicYou BT: phones on Wi-Fi power saving go quiet for more than 10 s without being gone.
 const FRAME_READ_TIMEOUT: Duration = Duration::from_secs(30);
+/// Audio newer than this keeps a connection whose control channel went quiet.
+const AUDIO_LIVENESS_MS: u64 = 5_000;
 const FRAME_WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 const CLIENT_SHUTDOWN_GRACE_PERIOD: Duration = Duration::from_millis(250);
 static NEXT_CONNECTION_ID: AtomicU64 = AtomicU64::new(1);
@@ -731,16 +733,36 @@ async fn handle_client(
         let mut playback: Option<micyou_audio::SystemAudioCapture> = None;
         loop {
             let mut header = [0u8; FRAME_HEADER_LEN];
-            let frame_result = timeout(FRAME_READ_TIMEOUT, async {
+            let read_frame = async {
                 read_half.read_exact(&mut header).await?;
                 let payload_len = parse_frame_header(&header)?;
                 // The parser guarantees this allocation never exceeds header + 1 MiB.
                 let mut payload = vec![0u8; payload_len];
                 read_half.read_exact(&mut payload).await?;
                 Ok::<Vec<u8>, IoError>(payload)
-            })
-            .await
-            .map_err(|_| IoError::new(ErrorKind::TimedOut, "control frame read timed out"))??;
+            };
+            // The same read is polled again after a timeout, so a frame that was
+            // half received when the timer fired is not lost.
+            tokio::pin!(read_frame);
+            let frame_result = loop {
+                match timeout(FRAME_READ_TIMEOUT, &mut read_frame).await {
+                    Ok(result) => break result?,
+                    Err(_) => {
+                        // AirMic: audio arrives over UDP. While it keeps coming the
+                        // phone is there, even if the control channel is stalled.
+                        let last_audio = stats.get_last_audio_time();
+                        let quiet_for = crate::stats::unix_millis().saturating_sub(last_audio);
+                        if last_audio != 0 && quiet_for < AUDIO_LIVENESS_MS {
+                            continue;
+                        }
+                        return Err(IoError::new(
+                            ErrorKind::TimedOut,
+                            "control frame read timed out",
+                        )
+                        .into());
+                    }
+                }
+            };
 
             let message = MessageWrapper::decode(frame_result.as_slice())?;
             if takeover_token.is_cancelled() {

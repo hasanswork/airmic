@@ -263,7 +263,7 @@ class AudioEngine constructor() {
         private const val MAX_UDP_CONSECUTIVE_FAILURES = 500
         // Matches the desktop, which drops a client after 10 s without a frame. Wi-Fi power
         // saving can pause traffic for a few seconds, which a 5 s limit mistook for a dead link.
-        private const val HEARTBEAT_TIMEOUT_MS = 10000L
+        private const val HEARTBEAT_TIMEOUT_MS = 30000L
         /** A connect that the network never answers would otherwise wait for minutes. */
         private const val TCP_CONNECT_TIMEOUT_MS = 5000L
         private const val AUDIO_READ_STALL_TIMEOUT_MS = 5000L

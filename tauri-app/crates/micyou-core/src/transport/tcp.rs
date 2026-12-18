@@ -45,7 +45,8 @@ const FRAME_HEADER_LEN: usize = 8;
 const MAX_CONTROL_PAYLOAD_LEN: usize = 1024 * 1024;
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(5);
 const MAX_CONCURRENT_CLIENTS: usize = 64;
-const FRAME_READ_TIMEOUT: Duration = Duration::from_secs(10);
+// MicYou BT: phones on Wi-Fi power saving go quiet for more than 10 s without being gone.
+const FRAME_READ_TIMEOUT: Duration = Duration::from_secs(30);
 const FRAME_WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 const CLIENT_SHUTDOWN_GRACE_PERIOD: Duration = Duration::from_millis(250);
 static NEXT_CONNECTION_ID: AtomicU64 = AtomicU64::new(1);

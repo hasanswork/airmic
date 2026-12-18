@@ -39,7 +39,7 @@ pub struct TrayMenuStrings {
 impl TrayMenuStrings {
     pub fn english_defaults() -> Self {
         Self {
-            tooltip: "MicYou Desktop".to_string(),
+            tooltip: "AirMic".to_string(),
             show: "Show App".to_string(),
             hide: "Hide App".to_string(),
             start: "Start Streaming".to_string(),
@@ -208,14 +208,15 @@ fn build_menu<R: Runtime>(
         true,
         None::<&str>,
     )?;
-    let switch_cli = MenuItem::with_id(
+    // AirMic: the terminal modes are not offered; choosing one used to quit the app.
+    let _switch_cli = MenuItem::with_id(
         app,
         MENU_ID_SWITCH_CLI,
         &strings.switch_cli,
         true,
         None::<&str>,
     )?;
-    let switch_tui = MenuItem::with_id(
+    let _switch_tui = MenuItem::with_id(
         app,
         MENU_ID_SWITCH_TUI,
         &strings.switch_tui,
@@ -229,9 +230,6 @@ fn build_menu<R: Runtime>(
         &[
             &show_hide,
             &toggle_stream,
-            &separator,
-            &switch_cli,
-            &switch_tui,
             &separator,
             &exit,
         ],

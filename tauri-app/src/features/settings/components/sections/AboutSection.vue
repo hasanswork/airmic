@@ -1,94 +1,13 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
+// AirMic: what this app is, where its code comes from, and the log tools.
+import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useStorage } from '@vueuse/core';
-import {
-  Check,
-  Copy,
-  Download,
-  ExternalLink,
-  FileText,
-  FolderOpen,
-  Globe,
-  Heart,
-  Info,
-  Loader2,
-  User,
-  Users,
-  Zap,
-} from '@lucide/vue';
+import { Check, Copy, Download, ExternalLink, FolderOpen } from '@lucide/vue';
 import { command, openUrl } from '@/platform';
-import MD3Switch from '@/shared/components/ui/switch/MD3Switch.vue';
-import ContributorsDialog from '../ContributorsDialog.vue';
-// The bundled license texts are ~400 kB: load them in their own chunk.
-const LicensesDialog = defineAsyncComponent(() => import('../LicensesDialog.vue'));
-import SponsorsDialog from '../SponsorsDialog.vue';
-import { sponsorsRequested } from '../../composables/useSettingsRequest';
 
-const { t, locale } = useI18n();
-
-const showContributors = ref(false);
-const showSponsors = ref(false);
-const showLicenses = ref(false);
-
-// The macOS app menu asks for the sponsors dialog from the main window; this
-// section is only mounted once it is on screen, so the request is consumed here
-// (immediately covers the mount that the request itself triggered).
-watch(
-  sponsorsRequested,
-  (wanted) => {
-    if (!wanted) return;
-    sponsorsRequested.value = false;
-    showSponsors.value = true;
-  },
-  { immediate: true },
-);
-
+const { t } = useI18n();
 const appVersion = ref(__APP_VERSION__);
-const checkingUpdate = ref(false);
-const useMirrorDownload = useStorage('micyou_use_mirror_download', false);
-const mirrorCdk = useStorage('micyou_mirror_cdk', '');
-const mirrorCdkHelpUrl = computed(() => {
-  const l = locale.value;
-  return l.startsWith('zh') || l === 'lzh' || l === 'cat'
-    ? 'https://mirrorchyan.com/zh/get-start'
-    : 'https://mirrorchyan.com/en/get-start';
-});
-
-async function checkUpdate() {
-  if (checkingUpdate.value) return;
-  checkingUpdate.value = true;
-  try {
-    const cdk = useMirrorDownload.value && mirrorCdk.value.trim() ? mirrorCdk.value.trim() : null;
-    const res = await command('check_app_update', { cdk });
-    if (res.hasUpdate) {
-      const msg = res.isMirror
-        ? t('dialogs.update.mirrorAvailable', { version: `v${res.latestVersion}` })
-        : t('dialogs.update.available', { version: `v${res.latestVersion}` });
-      if (confirm(msg)) {
-        await openUrl(res.releaseUrl);
-      }
-    } else {
-      alert(t('dialogs.update.latest'));
-    }
-  } catch (e) {
-    alert(t('dialogs.update.failed', { error: String(e) || 'Unknown error' }));
-  } finally {
-    checkingUpdate.value = false;
-  }
-}
-
-// ---- Logs ----
-const logPath = ref('');
 const copiedLog = ref(false);
-const copiedPath = ref(false);
-
-function flash(flag: typeof copiedLog) {
-  flag.value = true;
-  setTimeout(() => {
-    flag.value = false;
-  }, 2000);
-}
 
 async function runLogAction(action: () => Promise<void>) {
   try {
@@ -97,34 +16,23 @@ async function runLogAction(action: () => Promise<void>) {
     alert(t('dialogs.logs.failed', { error: String(e) }));
   }
 }
-
-const openLogDir = () => runLogAction(async () => void (await command('open_log_dir')));
-
-const copyLogContent = () =>
+const copyLog = () =>
   runLogAction(async () => {
     await navigator.clipboard.writeText(await command('get_log_content'));
-    flash(copiedLog);
+    copiedLog.value = true;
+    setTimeout(() => { copiedLog.value = false; }, 2000);
   });
-
-const copyLogPath = () =>
-  runLogAction(async () => {
-    if (!logPath.value) logPath.value = await command('get_log_path');
-    await navigator.clipboard.writeText(logPath.value);
-    flash(copiedPath);
-  });
-
+const openLogDir = () => runLogAction(async () => void (await command('open_log_dir')));
 const exportLog = () =>
   runLogAction(async () => {
     await command('export_log');
     alert(t('dialogs.logs.success'));
   });
+const openUpstream = () => {
+  void openUrl('https://github.com/MicYou-Dev/MicYou').catch((e) => console.error('openUrl failed:', e));
+};
 
 onMounted(async () => {
-  try {
-    logPath.value = await command('get_log_path');
-  } catch (e) {
-    console.error('Failed to get log path:', e);
-  }
   try {
     appVersion.value = await command('get_app_version');
   } catch (e) {
@@ -135,172 +43,62 @@ onMounted(async () => {
 
 <template>
   <div class="space-y-4 pb-12">
-    <div class="bg-surface-bright rounded-2xl overflow-hidden shadow-xs flex flex-col border border-border">
-      <div class="flex items-center gap-4 p-4 hover:bg-surface-variant transition-colors cursor-default">
-        <User class="w-6 h-6 text-on-surface-variant shrink-0" />
-        <div class="flex-1">
-          <h4 class="text-sm font-medium text-on-surface">Developer</h4>
-          <p class="text-xs text-on-surface-variant">LanRhyme、ChinsaaWei、ChouChiu</p>
-        </div>
+    <div class="bg-surface-bright rounded-2xl p-5 shadow-xs border border-border flex items-center gap-4">
+      <svg viewBox="0 0 32 32" class="w-12 h-12 shrink-0" aria-hidden="true">
+        <rect width="32" height="32" rx="9" class="fill-primary" />
+        <rect x="12.5" y="6.5" width="7" height="12" rx="3.5" class="fill-on-primary" />
+        <path d="M9 15.5a7 7 0 0 0 14 0M16 22.5v3" fill="none" stroke-width="2" stroke-linecap="round" class="stroke-on-primary" />
+      </svg>
+      <div class="min-w-0">
+        <h4 class="text-lg font-extrabold text-on-surface">AirMic</h4>
+        <p class="text-xs text-on-surface-variant">{{ $t('airmic.about.version', { version: appVersion }) }}</p>
+        <p class="text-xs text-on-surface-variant mt-1">{{ $t('airmic.about.tagline') }}</p>
       </div>
-      <div class="h-px bg-border mx-4"></div>
+    </div>
 
-      <a
-        href="https://github.com/MicYou-Dev/MicYou"
-        target="_blank"
-        class="flex items-center gap-4 p-4 hover:bg-surface-variant transition-colors cursor-pointer group"
-      >
-        <Globe class="w-6 h-6 text-on-surface-variant shrink-0" />
-        <div class="flex-1">
-          <h4 class="text-sm font-medium text-on-surface">GitHub Repository</h4>
-          <p class="text-xs text-primary group-hover:underline">https://github.com/MicYou-Dev/MicYou</p>
-        </div>
-      </a>
-      <div class="h-px bg-border mx-4"></div>
-
-      <div
-        @click="showContributors = true"
-        class="flex items-center gap-4 p-4 hover:bg-surface-variant transition-colors cursor-pointer"
-      >
-        <Users class="w-6 h-6 text-on-surface-variant shrink-0" />
-        <div class="flex-1">
-          <h4 class="text-sm font-medium text-on-surface">{{ $t('settings.about.contributorsBtn') }}</h4>
-          <p class="text-xs text-on-surface-variant">{{ $t('settings.about.contributorsDesc') }}</p>
-        </div>
+    <div class="bg-surface-bright rounded-2xl p-5 shadow-xs border border-border space-y-3">
+      <div>
+        <h4 class="text-sm font-bold text-on-surface">{{ $t('airmic.about.logsTitle') }}</h4>
+        <p class="text-xs text-on-surface-variant mt-0.5">{{ $t('airmic.about.logsDesc') }}</p>
       </div>
-      <div class="h-px bg-border mx-4"></div>
-
-      <div
-        @click="showSponsors = true"
-        class="flex items-center gap-4 p-4 hover:bg-surface-variant transition-colors cursor-pointer"
-      >
-        <Heart class="w-6 h-6 text-on-surface-variant shrink-0" />
-        <div class="flex-1">
-          <h4 class="text-sm font-medium text-on-surface">{{ $t('settings.about.sponsorsBtn') }}</h4>
-          <p class="text-xs text-on-surface-variant">{{ $t('settings.about.sponsorsDesc') }}</p>
-        </div>
-      </div>
-      <div class="h-px bg-border mx-4"></div>
-
-      <div class="flex items-center justify-between p-4 hover:bg-surface-variant transition-colors cursor-default">
-        <div class="flex items-center gap-4">
-          <Info class="w-6 h-6 text-on-surface-variant shrink-0" />
-          <div>
-            <h4 class="text-sm font-medium text-on-surface">{{ $t('settings.about.version') }}</h4>
-            <p class="text-xs text-on-surface-variant">{{ appVersion }}</p>
-          </div>
-        </div>
-        <button
-          @click="checkUpdate"
-          :disabled="checkingUpdate"
-          class="px-3 py-1.5 text-xs font-medium text-on-primary bg-primary hover:opacity-90 rounded-full transition-opacity disabled:opacity-50 flex items-center gap-1.5"
-        >
-          <Loader2 v-if="checkingUpdate" class="w-3.5 h-3.5 animate-spin" />
-          {{ checkingUpdate ? $t('dialogs.update.checking') : $t('settings.about.updatesBtn') }}
+      <div class="flex flex-wrap gap-2">
+        <button class="about-btn about-btn-primary" @click="copyLog">
+          <Check v-if="copiedLog" class="w-4 h-4" />
+          <Copy v-else class="w-4 h-4" />
+          {{ copiedLog ? $t('airmic.about.copied') : $t('airmic.about.copyLog') }}
+        </button>
+        <button class="about-btn" @click="openLogDir">
+          <FolderOpen class="w-4 h-4" />
+          {{ $t('airmic.about.openFolder') }}
+        </button>
+        <button class="about-btn" @click="exportLog">
+          <Download class="w-4 h-4" />
+          {{ $t('airmic.about.saveLog') }}
         </button>
       </div>
-      <div class="h-px bg-border mx-4"></div>
-
-      <!-- MirrorChyan High-speed Download -->
-      <div class="p-4 flex flex-col gap-3">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-4">
-            <Zap
-              class="w-6 h-6 shrink-0 transition-colors"
-              :class="useMirrorDownload ? 'text-primary' : 'text-on-surface-variant'"
-            />
-            <div>
-              <h4 class="text-sm font-medium text-on-surface">{{ $t('settings.mirrorDownload.title') }}</h4>
-              <p class="text-xs text-on-surface-variant">{{ $t('settings.mirrorDownload.desc') }}</p>
-            </div>
-          </div>
-          <MD3Switch v-model="useMirrorDownload" />
-        </div>
-
-        <div v-if="useMirrorDownload" class="pl-10 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-xs text-on-surface-variant">{{ $t('settings.mirrorDownload.cdkLabel') }}</span>
-            <a
-              :href="mirrorCdkHelpUrl"
-              target="_blank"
-              class="text-xs text-primary hover:underline flex items-center gap-1 cursor-pointer"
-            >
-              <span>{{ $t('settings.mirrorDownload.getCdk') }}</span>
-              <ExternalLink class="w-3 h-3" />
-            </a>
-          </div>
-          <input
-            v-model="mirrorCdk"
-            type="text"
-            :placeholder="$t('settings.mirrorDownload.cdkPlaceholder')"
-            class="w-full bg-surface-container border border-border/40 rounded-xl px-3 py-2 text-xs text-on-surface placeholder:text-on-surface-variant/50 focus:outline-hidden focus:ring-2 focus:ring-primary/40 font-mono"
-          />
-        </div>
-      </div>
-      <div class="h-px bg-border mx-4"></div>
-
-      <div
-        @click="showLicenses = true"
-        class="flex items-center gap-4 p-4 hover:bg-surface-variant transition-colors cursor-pointer"
-      >
-        <FileText class="w-6 h-6 text-on-surface-variant shrink-0" />
-        <div class="flex-1">
-          <h4 class="text-sm font-medium text-on-surface">{{ $t('settings.about.licensesBtn') }}</h4>
-          <p class="text-xs text-on-surface-variant">{{ $t('settings.about.licensesDesc') }}</p>
-        </div>
-      </div>
-      <div class="h-px bg-border mx-4"></div>
-
-      <div class="p-4 flex flex-col gap-3">
-        <div class="flex items-center gap-4">
-          <FileText class="w-6 h-6 text-on-surface-variant shrink-0" />
-          <div class="flex-1 min-w-0">
-            <h4 class="text-sm font-medium text-on-surface">{{ $t('settings.about.logsBtn') }}</h4>
-            <p class="text-xs text-on-surface-variant truncate font-mono select-all" :title="logPath">
-              {{ logPath || $t('settings.about.logsDesc') }}
-            </p>
-          </div>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 pt-1">
-          <button @click="openLogDir" class="log-action">
-            <FolderOpen class="w-3.5 h-3.5" />
-            {{ $t('settings.about.openLogDir') }}
-          </button>
-          <button @click="copyLogContent" class="log-action">
-            <Check v-if="copiedLog" class="w-3.5 h-3.5 text-primary" />
-            <Copy v-else class="w-3.5 h-3.5" />
-            {{ copiedLog ? $t('settings.about.copied') : $t('settings.about.copyLog') }}
-          </button>
-          <button @click="copyLogPath" class="log-action">
-            <Check v-if="copiedPath" class="w-3.5 h-3.5 text-primary" />
-            <Copy v-else class="w-3.5 h-3.5" />
-            {{ copiedPath ? $t('settings.about.copied') : $t('settings.about.copyLogPath') }}
-          </button>
-          <button @click="exportLog" class="log-action">
-            <Download class="w-3.5 h-3.5" />
-            {{ $t('settings.about.exportLog') }}
-          </button>
-        </div>
-      </div>
     </div>
 
-    <div class="bg-secondary-container/50 rounded-2xl p-6">
-      <h3 class="text-base font-bold text-on-secondary-container mb-2">{{ $t('settings.about.introTitle') }}</h3>
-      <p class="text-sm text-on-secondary-container/80 leading-relaxed">{{ $t('settings.about.introText') }}</p>
+    <div class="bg-surface-bright rounded-2xl p-5 shadow-xs border border-border space-y-2">
+      <h4 class="text-sm font-bold text-on-surface">{{ $t('airmic.about.creditsTitle') }}</h4>
+      <p class="text-xs text-on-surface-variant leading-relaxed">{{ $t('airmic.about.credits') }}</p>
+      <button class="about-btn" @click="openUpstream">
+        <ExternalLink class="w-4 h-4" />
+        {{ $t('airmic.about.upstream') }}
+      </button>
     </div>
-
-    <Teleport to="body">
-      <ContributorsDialog :isOpen="showContributors" @close="showContributors = false" />
-      <SponsorsDialog :isOpen="showSponsors" @close="showSponsors = false" />
-      <LicensesDialog :isOpen="showLicenses" @close="showLicenses = false" />
-    </Teleport>
   </div>
 </template>
 
 <style scoped>
-@reference "@/shared/assets/index.css";
-
-.log-action {
-  @apply px-3 py-1.5 text-xs font-medium bg-surface-variant hover:bg-surface-variant/80 text-on-surface rounded-lg transition-colors flex items-center gap-1.5;
+.about-btn {
+  height: 2.25rem; padding: 0 .9rem; border-radius: 9999px;
+  display: inline-flex; align-items: center; gap: .4rem;
+  font-size: .8125rem; font-weight: 600;
+  color: var(--color-on-surface-variant);
+  background: color-mix(in srgb, var(--color-on-surface-variant) 12%, transparent);
+  transition: background-color .15s, color .15s;
 }
+.about-btn:hover { color: var(--color-foreground); background: color-mix(in srgb, var(--color-on-surface-variant) 20%, transparent); }
+.about-btn-primary, .about-btn-primary:hover { background: var(--color-primary); color: var(--color-on-primary); }
+.about-btn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 </style>

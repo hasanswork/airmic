@@ -16,9 +16,7 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          $line = (Select-String -Path gradle.properties -Pattern '^project\.version=').Line
-          $version = $line.Split('=')[1].Trim()
-          "version=$version-bt8" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "version=1.0" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: tauri-app/package.json
@@ -49,7 +47,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path out | Out-Null
           $exe = Get-ChildItem -Path tauri-app/src-tauri/target/release/bundle/inno -Filter *.exe | Select-Object -First 1
           if (-not $exe) { throw "No installer was built" }
-          Copy-Item $exe.FullName "out/MicYou-BT-Win-${{ steps.version.outputs.version }}-installer.exe"
+          Copy-Item $exe.FullName "out/AirMic-Win-${{ steps.version.outputs.version }}-installer.exe"
       - uses: actions/upload-artifact@v7
         with:
           name: windows-installer

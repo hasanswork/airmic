@@ -1,6 +1,6 @@
-#define MyAppName "MicYou"
+#define MyAppName "AirMic"
 #ifndef MyAppVersion
-  #define MyAppVersion "2.2.3"
+  #define MyAppVersion "1.0"
 #endif
 #define MyAppPublisher "LanRhyme"
 #define MyAppURL "https://github.com/MicYou-Dev/MicYou"
@@ -16,7 +16,7 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
-DefaultDirName={autopf}\{#MyAppName}
+DefaultDirName={autopf}\MicYou
 DisableDirPage=no
 DisableProgramGroupPage=yes
 ; Always install for all users into Program Files: the firewall rules and the
@@ -45,13 +45,18 @@ Source: "binaries\micyou-cli-x86_64-pc-windows-msvc.exe"; DestDir: "{app}"; Dest
 Source: "binaries\micyou-tui-x86_64-pc-windows-msvc.exe"; DestDir: "{app}"; DestName: "{#MyTuiExeName}"; Flags: ignoreversion
 Source: "resources\*"; DestDir: "{app}\resources"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[InstallDelete]
+; AirMic replaces the earlier MicYou builds in place: remove their shortcuts.
+Type: files; Name: "{autoprograms}\MicYou.lnk"
+Type: files; Name: "{autoprograms}\MicYou TUI.lnk"
+Type: files; Name: "{autoprograms}\MicYou CLI.lnk"
+Type: files; Name: "{autodesktop}\MicYou.lnk"
+
 [Icons]
 ; Each shortcut gets its own AppUserModelID. Sharing one AUMID across GUI/CLI/TUI
 ; made Windows collapse the three shortcuts into a single Start-menu search
 ; result / taskbar identity ("overlapping" shortcuts).
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; AppUserModelID: "com.lanrhyme.micyou"
-Name: "{autoprograms}\{#MyAppName} TUI"; Filename: "{app}\{#MyTuiExeName}"; IconFilename: "{app}\{#MyAppExeName}"; AppUserModelID: "com.lanrhyme.micyou.tui"
-Name: "{autoprograms}\{#MyAppName} CLI"; Filename: "{app}\{#MyCliExeName}"; IconFilename: "{app}\{#MyAppExeName}"; AppUserModelID: "com.lanrhyme.micyou.cli"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon; AppUserModelID: "com.lanrhyme.micyou"
 
 [Run]

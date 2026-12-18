@@ -28,7 +28,7 @@
       "usb": "Connected via USB",
       "disconnected": "Not Connected",
       "waiting": "Waiting for connection...",
-      "running": "MicYou Service Running",
+      "running": "AirMic Service Running",
       "web": "Connected via Web",
       "webClients": "{count} client(s) connected",
       "webWaiting": "Waiting for browser connections..."
@@ -51,7 +51,7 @@
       "aecDisabled": "AEC became unavailable and was automatically disabled.",
       "aecDisabledInferenceFailed": "AEC audio processing failed and was automatically disabled.",
       "aecDisabledModelLoadFailed": "The AEC AI model could not be loaded, so AEC was automatically disabled.",
-      "aecDisabledPermissionDenied": "MicYou is not allowed to record system audio, so AEC was automatically disabled.",
+      "aecDisabledPermissionDenied": "AirMic is not allowed to record system audio, so AEC was automatically disabled.",
       "aecDisabledPipeWireUnavailable": "PipeWire is unavailable, so AEC was automatically disabled.",
       "aecDisabledReferenceLost": "The AEC audio reference stream was lost, so AEC was automatically disabled.",
       "aecDisabledUnsupportedOs": "This system version cannot capture system audio, so AEC was automatically disabled.",
@@ -87,7 +87,7 @@
       "phoneTitle": "Type this in the phone app",
       "ipLabel": "IP address",
       "portLabel": "Port",
-      "phoneWifiHint": "Phone and PC must be on the same Wi-Fi. In the MicYou BT app choose Wi-Fi, enter the IP and port above, then tap Connect.",
+      "phoneWifiHint": "Phone and PC must be on the same Wi-Fi. In the AirMic app choose Wi-Fi, enter the IP and port above, then tap Connect.",
       "phoneUsbHint": "Plug the phone into this PC with a USB cable (USB debugging on). In the phone app choose USB, then tap Connect.",
       "phoneWebHint": "After you start the server, click the QR button above and scan it with the phone camera.",
       "headOff": "Server is OFF",
@@ -96,7 +96,7 @@
       "headConnected": "Connected — phone is your mic",
       "subOff": "Click the blue button to start. Nothing can connect until the server is on.",
       "subStarting": "Please wait a moment.",
-      "subWaitingWifi": "Now open MicYou BT on the phone, enter {ip} port {port}, and tap Connect.",
+      "subWaitingWifi": "Now open AirMic on the phone, enter {ip} port {port}, and tap Connect.",
       "subWaitingUsb": "Now tap Connect in the phone app (USB mode).",
       "subWaitingWeb": "Now scan the QR code with your phone.",
       "subConnected": "Apps on this PC can use the virtual mic (e.g. CABLE Output) as the microphone.",
@@ -127,7 +127,7 @@
       "headphone": "Headphone",
       "musicHint": "Phone's own mic. PC sound plays in full quality.",
       "headphoneHint": "Headset's mic over Bluetooth. PC sound plays in call quality.",
-      "unavailable": "Connect a phone running MicYou BT bt6 or newer to choose the mic here"
+      "unavailable": "Connect a phone running AirMic bt6 or newer to choose the mic here"
     }
   },
   "settings": {
@@ -160,7 +160,7 @@
       "systemUnavailable": "System accent unavailable; using default blue",
       "systemSource": "Source: {source}",
       "catalogTitle": "Theme library",
-      "catalogDesc": "Browse themes from the MicYou theme repository",
+      "catalogDesc": "Browse themes from the AirMic theme repository",
       "catalogButton": "Browse themes",
       "packageActive": "Installed theme is active",
       "packageActiveDesc": "{id} controls the theme colors",
@@ -221,7 +221,7 @@
       "title": "Steam Streaming Microphone",
       "installed": "Installed",
       "notDetected": "Not Detected",
-      "desc": "MicYou renders the microphone audio into the Steam Streaming Microphone playback endpoint, so applications can select Steam Streaming Microphone as their input device. The driver is bundled with MicYou and installed during setup, replacing the separate VB-CABLE download.",
+      "desc": "AirMic renders the microphone audio into the Steam Streaming Microphone playback endpoint, so applications can select Steam Streaming Microphone as their input device. The driver is bundled with AirMic and installed during setup, replacing the separate VB-CABLE download.",
       "download": "Open Driver Source"
     },
     "blackhole": {
@@ -258,7 +258,7 @@
       "aec": "Acoustic Echo Cancellation (AEC)",
       "aecDesc": "Cancel speaker echo from microphone using AI",
       "aecUnavailable": "Not available on this system",
-      "aecPermissionDenied": "MicYou is not allowed to record system audio, so AEC has no reference",
+      "aecPermissionDenied": "AirMic is not allowed to record system audio, so AEC has no reference",
       "aecRuntimeUnavailable": "Automatically disabled: audio reference is unavailable",
       "bufferSize": "Output Buffer Size",
       "bufferSizeDesc": "Larger buffer resists network jitter but adds latency",
@@ -331,7 +331,7 @@
       "copied": "Copied",
       "exportLog": "Export Log",
       "introTitle": "Introduction",
-      "introText": "MicYou is an open source microphone tool that turns your Android or iOS device into a high-quality microphone for your computer. It supports Wi-Fi and USB connections, providing low-latency audio transmission."
+      "introText": "AirMic is an open source microphone tool that turns your Android or iOS device into a high-quality microphone for your computer. It supports Wi-Fi and USB connections, providing low-latency audio transmission."
     },
     "runMode": {
       "title": "Run Mode",
@@ -430,12 +430,12 @@
     },
     "udpWarning": {
       "title": "Firewall Blocked UDP Connection",
-      "desc": "The mobile app connected successfully, but the PC didn't receive any UDP audio data. This is usually because Windows Firewall is blocking the UDP port ({port}).\n\nPlease allow network access for MicYou in your firewall, or try running the app as Administrator.",
+      "desc": "The mobile app connected successfully, but the PC didn't receive any UDP audio data. This is usually because Windows Firewall is blocking the UDP port ({port}).\n\nPlease allow network access for AirMic in your firewall, or try running the app as Administrator.",
       "allowButton": "Allow via Firewall (TCP & UDP)"
     }
   },
   "tray": {
-    "tooltip": "MicYou Desktop",
+    "tooltip": "AirMic",
     "show": "Show App",
     "hide": "Hide App",
     "start": "Start Streaming",
@@ -445,13 +445,13 @@
     "switchTui": "Switch to TUI Mode"
   },
   "menu": {
-    "about": "About MicYou",
+    "about": "About AirMic",
     "settings": "Settings…",
     "services": "Services",
-    "hide": "Hide MicYou",
+    "hide": "Hide AirMic",
     "hideOthers": "Hide Others",
     "showAll": "Show All",
-    "quit": "Quit MicYou",
+    "quit": "Quit AirMic",
     "service": "Control",
     "view": "View",
     "edit": "Edit",
@@ -482,7 +482,7 @@
     "exportLog": "Export Log"
   },
   "closeConfirm": {
-    "title": "Close MicYou",
+    "title": "Close AirMic",
     "message": "What would you like to do?",
     "hide": "Hide to Tray",
     "exit": "Exit",
@@ -501,7 +501,7 @@
   },
   "autostart": {
     "title": "Run at Startup",
-    "desc": "Automatically start MicYou when you log in to your computer."
+    "desc": "Automatically start AirMic when you log in to your computer."
   },
   "notifications": {
     "title": "Notifications",
@@ -533,7 +533,7 @@
     },
     "connectionRefused": {
       "title": "Connection Refused",
-      "message": "Connection was refused. The target device may not be running MicYou or is not listening on the specified port.",
+      "message": "Connection was refused. The target device may not be running AirMic or is not listening on the specified port.",
       "wifiMessage": "Connection to {ip} was refused. Please ensure the desktop server is running and configured with the same port."
     },
     "networkUnreachable": {
@@ -578,7 +578,7 @@
     },
     "versionMismatch": {
       "title": "Version Mismatch",
-      "message": "Version mismatch detected. Please ensure both devices are running the same version of MicYou."
+      "message": "Version mismatch detected. Please ensure both devices are running the same version of AirMic."
     },
     "adminPrivilege": {
       "title": "Administrator Privilege Required",
@@ -594,7 +594,7 @@
     },
     "suggestion": {
       "checkNetwork": "Check your Wi-Fi or network connection",
-      "checkTargetRunning": "Ensure the target device is running MicYou server",
+      "checkTargetRunning": "Ensure the target device is running AirMic server",
       "tryDifferentPort": "Try using a different port number",
       "changePort": "Change the port number in settings",
       "checkOtherApps": "Check if other applications are using this port",
@@ -603,16 +603,16 @@
       "checkNetworkConnection": "Verify network connection between devices",
       "verifyIpAddress": "Double-check the IP address",
       "checkWifiConnected": "Ensure both devices are connected to the same Wi-Fi network",
-      "addFirewallRule": "Allow MicYou through Windows Firewall",
+      "addFirewallRule": "Allow AirMic through Windows Firewall",
       "runAsAdmin": "Run the application as administrator",
       "checkAntivirus": "Check antivirus or security software settings",
       "checkUsbCable": "Check USB cable connection",
       "enableUsbDebugging": "Enable USB debugging in Android developer options",
-      "connectIosOverUsb": "iPhone or iPad: open MicYou, choose USB Cable as the computer and tap Connect. Windows also needs iTunes installed",
+      "connectIosOverUsb": "iPhone or iPad: open AirMic, choose USB Cable as the computer and tap Connect. Windows also needs iTunes installed",
       "runAdbCommand": "Run this command on PC: {cmd}",
       "checkAdbInstalled": "Ensure ADB is installed on your computer",
       "runAdbManually": "Manually run: {cmd}",
-      "versionMatch": "Ensure both devices use the same MicYou version",
+      "versionMatch": "Ensure both devices use the same AirMic version",
       "restartApp": "Restart the application",
       "checkVersion": "Check for updates on GitHub",
       "checkAudioDevice": "Check audio device permissions and availability",
@@ -623,11 +623,11 @@
     }
   },
   "onboarding": {
-    "title": "Welcome to MicYou",
+    "title": "Welcome to AirMic",
     "desc": "This app turns your Android or iOS device into a high-quality microphone for your computer via Wi-Fi or USB.",
     "quickStart": "Quick Start Guide",
     "step1Title": "1. Install Desktop App",
-    "step1Desc": "Download and install MicYou desktop app on your computer",
+    "step1Desc": "Download and install AirMic desktop app on your computer",
     "step2Title": "2. Connect Devices",
     "step2WifiDesc": "Wi-Fi: Enter computer IP address in the app",
     "step2UsbDesc": "USB: Connect via USB cable and run ADB command",
@@ -641,13 +641,13 @@
     "next": "Next",
     "skip": "Skip",
     "complete": "Setup Complete",
-    "completeDesc": "You're all set! You can now start using MicYou.",
+    "completeDesc": "You're all set! You can now start using AirMic.",
     "startUsing": "Start Using",
     "cliTuiHint": "CLI/TUI: the installer also ships micyou-cli and micyou-tui. Switch under Settings → Run mode for headless or terminal use."
   },
   "vbcableDetect": {
     "title": "Virtual Microphone Driver Required",
-    "message": "MicYou uses Valve's Steam Streaming Microphone as its virtual microphone on Windows. The driver ships with MicYou; install it automatically?",
+    "message": "AirMic uses Valve's Steam Streaming Microphone as its virtual microphone on Windows. The driver ships with AirMic; install it automatically?",
     "autoInstall": "Install Automatically",
     "manualDownload": "Manual Download",
     "skipForNow": "Skip for Now",
@@ -666,7 +666,7 @@
   },
   "plugins": {
     "title": "Plugins",
-    "desc": "Extend MicYou with native or WASM plugins",
+    "desc": "Extend AirMic with native or WASM plugins",
     "refresh": "Refresh",
     "loading": "Loading plugins…",
     "panelLoading": "Loading panel…",
@@ -730,6 +730,84 @@
       "runtime": "Type",
       "capabilities": "Requested capabilities",
       "none": "(none)"
+    }
+  },
+  "airmic": {
+    "settings": "Settings",
+    "minimize": "Minimize",
+    "close": "Close",
+    "start": "Start",
+    "stop": "Stop",
+    "on": "On",
+    "off": "Off",
+    "level": "Voice level",
+    "fixNow": "Fix it now",
+    "fixing": "Fixing…",
+    "state": {
+      "off": "Off",
+      "starting": "Starting",
+      "waiting": "Waiting for phone",
+      "live": "Live",
+      "blocked": "Blocked"
+    },
+    "head": {
+      "off": "AirMic is off",
+      "starting": "Starting…",
+      "waiting": "Waiting for your phone",
+      "live": "Your phone is the microphone",
+      "blocked": "Virtual mic is blocked"
+    },
+    "sub": {
+      "off": "Press Start, then open AirMic on your phone.",
+      "starting": "Getting the virtual microphone ready.",
+      "waiting": "Open AirMic on your phone. It finds this PC by itself. Manual address: {ip}, port {port}.",
+      "live": "Choose CABLE Output as the microphone in your apps.",
+      "muted": "Muted. Nothing is being sent to your apps.",
+      "blocked": "Another program is holding the virtual cable. Fix it now restarts Windows audio for a few seconds."
+    },
+    "mic": {
+      "label": "Microphone",
+      "music": "Music",
+      "headphone": "Headphone",
+      "musicHint": "Use the phone's own microphone. Headphones keep full music quality.",
+      "headphoneHint": "Use the Bluetooth headset's microphone. Sound in the headset drops to call quality.",
+      "unavailable": "Available once the phone is connected."
+    },
+    "pcSound": {
+      "label": "PC sound",
+      "hint": "Play this PC's sound in the headphones connected to your phone.",
+      "sending": "Sending sound from {device}",
+      "error": "Error"
+    },
+    "mute": {
+      "label": "Mute",
+      "live": "Mic on",
+      "muted": "Muted"
+    },
+    "general": {
+      "startup": "Start with Windows",
+      "startupDesc": "Open AirMic when you log in.",
+      "minimized": "Start in the tray",
+      "minimizedDesc": "Open hidden next to the clock instead of showing the window.",
+      "autoStart": "Start listening right away",
+      "autoStartDesc": "Wait for the phone as soon as AirMic opens, with nothing to click.",
+      "onClose": "When the window is closed",
+      "onCloseDesc": "Keep AirMic running in the tray, or quit it.",
+      "output": "Virtual microphone",
+      "outputDesc": "Where the phone's voice is sent. Apps pick the matching CABLE Output as their microphone."
+    },
+    "about": {
+      "version": "Version {version}",
+      "tagline": "Your phone or its headset as this PC's microphone, over Wi-Fi.",
+      "logsTitle": "Logs",
+      "logsDesc": "If something goes wrong, copy the log and send it.",
+      "copyLog": "Copy log",
+      "copied": "Copied",
+      "openFolder": "Open log folder",
+      "saveLog": "Save log to file",
+      "creditsTitle": "Credits",
+      "credits": "AirMic is a private build based on MicYou by LanRhyme and contributors, used under the GNU General Public License v3.0. The audio engine and network protocol come from MicYou.",
+      "upstream": "MicYou on GitHub"
     }
   }
 }

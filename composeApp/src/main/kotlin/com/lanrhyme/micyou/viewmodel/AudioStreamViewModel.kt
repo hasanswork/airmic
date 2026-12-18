@@ -43,6 +43,7 @@ import com.lanrhyme.micyou.network.ConnectionErrorHelper
 import com.lanrhyme.micyou.network.DeviceDiscoveryManager
 import com.lanrhyme.micyou.network.DiscoveredDevice
 import com.lanrhyme.micyou.settings.Settings
+import com.lanrhyme.micyou.settings.SavedPcStore
 import com.lanrhyme.micyou.settings.SettingsFactory
 import com.lanrhyme.micyou.R
 import com.lanrhyme.micyou.util.getString
@@ -639,8 +640,14 @@ class AudioStreamViewModel : ViewModel() {
         val ip = state.ipAddress.trim()
         val match = discoveredDevices.value.firstOrNull {
             it.hostAddress == ip && it.port.toString() == state.port
-        } ?: return
-        settings.putString("last_pc_name", match.name)
+        }
+        if (match != null) settings.putString("last_pc_name", match.name)
+        SavedPcStore.remember(match?.name.orEmpty(), ip, state.port)
+    }
+
+    /** Makes [host] the PC that [adoptDiscoveredPc] follows to a new address. */
+    fun followPc(host: String) {
+        settings.putString("last_pc_name", host)
     }
 
     fun close(): Job = synchronized(closeLock) {

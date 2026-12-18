@@ -38,6 +38,8 @@ import com.lanrhyme.micyou.audio.SampleRate
 import com.lanrhyme.micyou.network.ConnectionErrorDetails
 import com.lanrhyme.micyou.network.DiscoveredDevice
 import com.lanrhyme.micyou.settings.Settings
+import com.lanrhyme.micyou.settings.SavedPc
+import com.lanrhyme.micyou.settings.SavedPcStore
 import com.lanrhyme.micyou.settings.SettingsFactory
 import com.lanrhyme.micyou.settings.SettingsViewModel
 import com.lanrhyme.micyou.soundpad.SoundPadController
@@ -280,9 +282,38 @@ class MainViewModel : ViewModel() {
     fun stopDiscovery() = audioStreamViewModel.stopDiscovery()
     fun restartDiscovery() = audioStreamViewModel.restartDiscovery()
     fun selectDiscoveredDevice(device: DiscoveredDevice) {
-        audioStreamViewModel.setIp(device.hostAddress)
+        SavedPcStore.remember(device.name, device.hostAddress, device.port.toString())
+        audioStreamViewModel.followPc(device.name)
         audioStreamViewModel.setPort(device.port.toString())
+        audioStreamViewModel.setIp(device.hostAddress, restartStream = isStreamOn())
     }
+
+    /**
+     * Switches to a saved PC. When that PC is on this Wi-Fi under a new
+     * address, the new address is used and saved.
+     */
+    fun selectSavedPc(pc: SavedPc) {
+        val live = if (pc.host.isBlank()) null else _uiState.value.discoveredDevices.firstOrNull {
+            it.name == pc.host && ':' !in it.hostAddress
+        }
+        val ip = live?.hostAddress ?: pc.ip
+        val port = live?.port?.toString() ?: pc.port
+        if (live != null) SavedPcStore.remember(pc.host, ip, port)
+        audioStreamViewModel.followPc(pc.host)
+        audioStreamViewModel.setPort(port)
+        audioStreamViewModel.setIp(ip, restartStream = isStreamOn())
+    }
+
+    /** Uses a typed address and saves it. */
+    fun useTypedPc(ip: String, port: String) {
+        SavedPcStore.remember("", ip, port)
+        audioStreamViewModel.followPc("")
+        audioStreamViewModel.setPort(port)
+        audioStreamViewModel.setIp(ip, restartStream = isStreamOn())
+    }
+
+    private fun isStreamOn() = _uiState.value.streamState != StreamState.Idle
+
     fun setIp(ip: String, restartStream: Boolean = false) = audioStreamViewModel.setIp(ip, restartStream)
     fun setPort(port: String) = audioStreamViewModel.setPort(port)
     fun setSampleRate(rate: SampleRate) = audioStreamViewModel.setSampleRate(rate)

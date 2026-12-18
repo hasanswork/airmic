@@ -45,6 +45,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Headset
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MicOff
@@ -87,6 +88,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lanrhyme.micyou.audio.AndroidAudioSource
+import com.lanrhyme.micyou.settings.SavedPc
+import com.lanrhyme.micyou.settings.SavedPcStore
 import com.lanrhyme.micyou.viewmodel.AppUiState
 import com.lanrhyme.micyou.viewmodel.MainViewModel
 import com.lanrhyme.micyou.viewmodel.StreamState
@@ -115,6 +118,8 @@ fun AirMicHome(viewModel: MainViewModel) {
     val snackbar = remember { SnackbarHostState() }
     var showSettings by remember { mutableStateOf(false) }
     var showPcDialog by remember { mutableStateOf(false) }
+    val savedPcs by SavedPcStore.pcs.collectAsState()
+    val currentPc = savedPcs.firstOrNull { it.ip == state.ipAddress && it.port == state.port }
 
     BackHandler(enabled = showSettings) { showSettings = false }
     LaunchedEffect(state.snackbarMessage) {
@@ -242,9 +247,13 @@ fun AirMicHome(viewModel: MainViewModel) {
                 Icon(Icons.Rounded.Computer, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("PC", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
-                        "${state.ipAddress} : ${state.port}",
+                        if (currentPc != null) "${state.ipAddress} : ${state.port}" else "PC",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        currentPc?.label ?: "${state.ipAddress} : ${state.port}",
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -491,19 +500,55 @@ private fun ToggleTile(
     }
 }
 
-/** Pick the PC from the ones found on the Wi-Fi, or type its address. */
+/** Pick a saved PC, one found on the Wi-Fi, or type an address. */
 @Composable
 private fun PcDialog(state: AppUiState, viewModel: MainViewModel, onClose: () -> Unit) {
-    var ip by remember { mutableStateOf(state.ipAddress) }
+    val saved by SavedPcStore.pcs.collectAsState()
+    var ip by remember { mutableStateOf("") }
     var port by remember { mutableStateOf(state.port) }
+    var editing by remember { mutableStateOf<SavedPc?>(null) }
+    val found = state.discoveredDevices.filter { ':' !in it.hostAddress }
+    val newlyFound = found.filter { device -> saved.none { it.host == device.name } }
+
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text("Choose the PC") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (saved.isNotEmpty()) {
+                    Text(
+                        "Saved PCs",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    saved.forEach { pc ->
+                        val live = if (pc.host.isBlank()) null else found.firstOrNull { it.name == pc.host }
+                        val shownIp = live?.hostAddress ?: pc.ip
+                        val shownPort = live?.port?.toString() ?: pc.port
+                        val selected = state.ipAddress == shownIp && state.port == shownPort
+                        PcRow(
+                            title = pc.label,
+                            detail = "$shownIp : $shownPort" + if (live != null) "  ·  on this Wi-Fi" else "",
+                            selected = selected,
+                            online = live != null,
+                            onClick = {
+                                viewModel.selectSavedPc(pc)
+                                onClose()
+                            },
+                            onEdit = { editing = pc }
+                        )
+                    }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        if (state.discoveredDevices.isEmpty()) "Searching this Wi-Fi…" else "Found on this Wi-Fi",
+                        when {
+                            newlyFound.isNotEmpty() -> "New on this Wi-Fi"
+                            found.isEmpty() -> "Searching this Wi-Fi…"
+                            else -> "No other PC on this Wi-Fi"
+                        },
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
@@ -512,33 +557,21 @@ private fun PcDialog(state: AppUiState, viewModel: MainViewModel, onClose: () ->
                         Icon(Icons.Rounded.Refresh, contentDescription = "Search again")
                     }
                 }
-                state.discoveredDevices.forEach { device ->
-                    val selected = state.ipAddress == device.hostAddress && state.port == device.port.toString()
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                            .clickable(role = Role.Button) {
-                                viewModel.selectDiscoveredDevice(device)
-                                onClose()
-                            }
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(device.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(
-                                "${device.hostAddress} : ${device.port}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        if (selected) Icon(Icons.Rounded.Check, contentDescription = "Selected", tint = LiveGreen)
-                    }
+                newlyFound.forEach { device ->
+                    PcRow(
+                        title = device.name,
+                        detail = "${device.hostAddress} : ${device.port}",
+                        selected = false,
+                        online = true,
+                        onClick = {
+                            viewModel.selectDiscoveredDevice(device)
+                            onClose()
+                        },
+                        onEdit = null
+                    )
                 }
                 Text(
-                    "Or type it",
+                    "Or type an address",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -564,15 +597,100 @@ private fun PcDialog(state: AppUiState, viewModel: MainViewModel, onClose: () ->
             TextButton(
                 enabled = ip.isNotBlank() && port.isNotBlank(),
                 onClick = {
-                    viewModel.setPort(port)
-                    viewModel.setIp(ip, restartStream = state.streamState != StreamState.Idle)
+                    viewModel.useTypedPc(ip, port)
                     onClose()
                 }
-            ) { Text("Use this address") }
+            ) { Text("Save and use") }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onClose) { Text("Close") } }
     )
+
+    editing?.let { pc ->
+        var label by remember(pc) { mutableStateOf(pc.label) }
+        AlertDialog(
+            onDismissRequest = { editing = null },
+            title = { Text("Saved PC") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = label,
+                        onValueChange = { label = it.take(30) },
+                        label = { Text("Name") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        "${pc.ip} : ${pc.port}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = label.isNotBlank(),
+                    onClick = {
+                        SavedPcStore.rename(pc, label)
+                        editing = null
+                    }
+                ) { Text("Save name") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    SavedPcStore.delete(pc)
+                    editing = null
+                }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+            }
+        )
+    }
 }
+
+@Composable
+private fun PcRow(
+    title: String,
+    detail: String,
+    selected: Boolean,
+    online: Boolean,
+    onClick: () -> Unit,
+    onEdit: (() -> Unit)?
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = 12.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(if (online) LiveGreen else MaterialTheme.colorScheme.outlineVariant)
+        )
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+            Text(title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (selected) Icon(Icons.Rounded.Check, contentDescription = "In use", tint = LiveGreen)
+        if (onEdit != null) {
+            IconButton(onClick = onEdit) {
+                Icon(Icons.Rounded.Edit, contentDescription = "Rename or remove $title")
+            }
+        } else {
+            Spacer(Modifier.width(8.dp))
+        }
+    }
+}
+
 
 @Composable
 private fun AirMicSettings(state: AppUiState, viewModel: MainViewModel, onClose: () -> Unit) {

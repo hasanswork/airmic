@@ -161,7 +161,7 @@ const playbackHint = computed(() => {
 
 <template>
   <div ref="rootRef" class="airmic relative w-full h-screen overflow-hidden overscroll-none text-foreground bg-transparent origin-center" :class="toneClass">
-    <div data-blur-region class="absolute inset-0 -z-10 rounded-2xl bg-surface-container" />
+    <div data-blur-region class="absolute inset-0 -z-10 bg-surface-container" />
 
     <div class="absolute inset-0 flex flex-col">
       <!-- Title bar -->

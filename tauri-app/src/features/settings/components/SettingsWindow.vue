@@ -8,7 +8,7 @@
     <!-- Window background; also the compositor blur region in glass style -->
     <div
       data-blur-region
-      class="absolute inset-0 -z-10 rounded-2xl bg-surface-container pointer-events-none"
+      class="absolute inset-0 -z-10 bg-surface-container pointer-events-none"
     ></div>
     <button
       @click="closeWindow"

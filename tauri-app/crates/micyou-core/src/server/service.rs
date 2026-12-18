@@ -298,19 +298,6 @@ pub async fn start_server(state: &ServerState, request: StartRequest) -> Result<
         return fail_start(state, &cancel_token, Vec::new(), error).await;
     }
 
-    // MicYou BT: optionally resend everything the phone sends to a second computer.
-    let audio_tx = match crate::transport::relay::normalize_target(
-        &crate::config::load_server_prefs().relay_target,
-    ) {
-        Some(target) => crate::transport::relay::attach(
-            target,
-            audio_tx,
-            state.network_stats.clone(),
-            cancel_token.clone(),
-        ),
-        None => audio_tx,
-    };
-
     if mode == ConnectionMode::Web {
         return start_web(state, port, &bind_addr, audio_tx, &cancel_token).await;
     }

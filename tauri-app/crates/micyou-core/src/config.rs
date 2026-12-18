@@ -167,9 +167,6 @@ pub struct ServerPrefs {
     /// the phone nor applies mute state received from it. Defaults to true,
     /// including for server.json files written before this field existed.
     pub mute_sync: bool,
-    /// MicYou BT: another computer running MicYou that also gets the voice
-    /// ("host" or "host:port"). Empty turns the relay off.
-    pub relay_target: String,
 }
 
 impl Default for ServerPrefs {
@@ -183,7 +180,6 @@ impl Default for ServerPrefs {
             auto_bind: true,
             output_device: String::new(),
             mute_sync: true,
-            relay_target: String::new(),
         }
     }
 }

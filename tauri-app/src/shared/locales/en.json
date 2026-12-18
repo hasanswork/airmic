@@ -511,11 +511,6 @@
     "title": "Auto Stream",
     "desc": "Automatically start streaming when the app launches."
   },
-  "relay": {
-    "title": "Also send the voice to another computer",
-    "desc": "Address of a second computer running MicYou in Wi-Fi mode, for example its Tailscale address. Leave empty to turn this off. Takes effect the next time streaming starts.",
-    "placeholder": "100.80.32.37 or 100.80.32.37:8554"
-  },
   "muteSync": {
     "title": "Sync Mute State",
     "desc": "Sync the mute state between desktop and mobile. When off, mute changes are neither sent to nor applied from the phone."

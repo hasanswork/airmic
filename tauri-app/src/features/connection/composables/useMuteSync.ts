@@ -11,9 +11,6 @@ import { ref } from 'vue';
  */
 export const muteSyncEnabled = ref<boolean>(true);
 
-/** MicYou BT: second computer that also receives the voice ("" = off). */
-export const relayTarget = ref<string>('');
-
 export function useMuteSync() {
   return { muteSyncEnabled };
 }

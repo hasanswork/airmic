@@ -3,7 +3,7 @@ import { useStorage } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import QRCode from 'qrcode';
 import { analyzeError, generateErrorDetails, type ConnectionErrorDetails } from '../utils/connectionError';
-import { muteSyncEnabled } from './useMuteSync';
+import { muteSyncEnabled, relayTarget } from './useMuteSync';
 import { isMacOS } from '@/shared/lib/os';
 import { useListeners } from '@/shared/lib/listeners';
 import {
@@ -361,6 +361,7 @@ export function useServer(options?: { audioLevel?: Ref<number>; isMuted?: Ref<bo
       }
       if (prefs.outputDevice) outputDevice.value = prefs.outputDevice;
       if (prefs.muteSync !== undefined) muteSyncEnabled.value = prefs.muteSync;
+      relayTarget.value = prefs.relayTarget ?? '';
     } catch (e) {
       console.error('Failed to load server prefs:', e);
     }
@@ -380,12 +381,13 @@ export function useServer(options?: { audioLevel?: Ref<number>; isMuted?: Ref<bo
           autoBind: isAutoBind.value,
           outputDevice: outputDevice.value || '',
           muteSync: muteSyncEnabled.value,
+          relayTarget: relayTarget.value.trim(),
         },
       }).catch((e) => console.error('Failed to save server prefs:', e));
     }, 500);
   }
   watch(
-    [connectionMode, serverPort, webPort, isAutoBind, selectedIp, outputDevice, muteSyncEnabled],
+    [connectionMode, serverPort, webPort, isAutoBind, selectedIp, outputDevice, muteSyncEnabled, relayTarget],
     persistServerPrefs,
   );
 

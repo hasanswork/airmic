@@ -10,7 +10,7 @@ import {
   SelectValue,
 } from '@/shared/components/ui/select';
 import MD3Switch from '@/shared/components/ui/switch/MD3Switch.vue';
-import { muteSyncEnabled } from '@/features/connection/composables/useMuteSync';
+import { muteSyncEnabled, relayTarget } from '@/features/connection/composables/useMuteSync';
 import { useAppPrefs } from '../../composables/useAppPrefs';
 import { useAudioSettings } from '../../composables/useAudioSettings';
 import { useLanguageSetting } from '../../composables/useLanguageSetting';
@@ -105,6 +105,23 @@ onMounted(() => {
     <SettingRow :title="$t('muteSync.title')" :desc="$t('muteSync.desc')">
       <MD3Switch v-model="muteSyncEnabled" />
     </SettingRow>
+
+    <!-- MicYou BT: send the voice on to a second computer -->
+    <div class="bg-surface-bright rounded-2xl p-4 space-y-3 shadow-xs">
+      <div>
+        <h4 class="font-bold text-on-surface">{{ $t('relay.title') }}</h4>
+        <p class="text-xs text-on-surface-variant">{{ $t('relay.desc') }}</p>
+      </div>
+      <input
+        v-model.trim="relayTarget"
+        type="text"
+        spellcheck="false"
+        autocomplete="off"
+        :placeholder="$t('relay.placeholder')"
+        :aria-label="$t('relay.title')"
+        class="w-full bg-surface-container rounded-xl h-12 px-4 font-medium text-sm text-on-surface outline-none focus:ring-2 focus:ring-primary"
+      />
+    </div>
 
 
     <!-- Output Device -->

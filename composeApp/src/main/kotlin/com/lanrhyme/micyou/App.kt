@@ -37,7 +37,7 @@ import com.lanrhyme.micyou.network.ConnectionErrorDetails
 import com.lanrhyme.micyou.theme.AppTheme
 import com.lanrhyme.micyou.theme.ThemeMode
 import com.lanrhyme.micyou.ui.dialog.PermissionDialog
-import com.lanrhyme.micyou.ui.MobileHome
+import com.lanrhyme.micyou.ui.AirMicHome
 import com.lanrhyme.micyou.update.UpdateInfo
 import com.lanrhyme.micyou.util.currentTimeSeconds
 import com.lanrhyme.micyou.util.formatBytes
@@ -74,205 +74,16 @@ fun App(
     }
 
     key(languageCode) {
-        val seedColorObj = androidx.compose.ui.graphics.Color(uiState.seedColor.toInt())
-        val updateInfo = uiState.updateInfo
-        val showFirstLaunchDialog = uiState.showFirstLaunchDialog && isPermissionDialogDismissed
-
+        // AirMic: one fixed look that follows the phone's light or dark setting.
         AppTheme(
-            themeMode = uiState.themeMode,
-            seedColor = seedColorObj,
-            useDynamicColor = uiState.useDynamicColor,
-            oledPureBlack = uiState.oledPureBlack,
+            themeMode = ThemeMode.System,
+            seedColor = androidx.compose.ui.graphics.Color(0xFF4F6EF7),
+            useDynamicColor = false,
+            oledPureBlack = false,
             paletteStyle = uiState.paletteStyle,
             useExpressiveShapes = uiState.useExpressiveShapes
         ) {
-            MobileHome(finalViewModel)
-
-            // Update Dialog
-            if (updateInfo != null) {
-                val downloadState = uiState.updateDownloadState
-                val downloadProgress = uiState.updateDownloadProgress
-                val downloadedBytes = uiState.updateDownloadedBytes
-                val totalBytes = uiState.updateTotalBytes
-                val updateError = uiState.updateErrorMessage
-                val useMirrorDownload = uiState.useMirrorDownload
-                val isDownloading = downloadState == UpdateDownloadState.Downloading
-                val isInstalling = downloadState == UpdateDownloadState.Installing
-                val isFailed = downloadState == UpdateDownloadState.Failed
-
-                AlertDialog(
-                    onDismissRequest = {
-                        if (!isDownloading && !isInstalling) {
-                            finalViewModel.dismissUpdateDialog()
-                        }
-                    },
-                    title = { Text(stringResource(R.string.updateTitle)) },
-                    text = {
-                        Column {
-                            if (isFailed) {
-                                Text(String.format(stringResource(R.string.updateDownloadFailed), updateError ?: ""))
-                            } else if (isInstalling) {
-                                Text(stringResource(R.string.updateInstalling))
-                            } else if (isDownloading) {
-                                Text(stringResource(R.string.updateDownloading))
-                                Spacer(Modifier.height(12.dp))
-                                LinearProgressIndicator(
-                                    progress = { downloadProgress },
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    formatBytes(downloadedBytes) + " / " + formatBytes(totalBytes),
-                                    fontSize = 12.sp
-                                )
-                            } else {
-                                Text(String.format(stringResource(R.string.updateMessage), updateInfo.versionName))
-
-                                if (useMirrorDownload && updateInfo.mirrorUrl != null) {
-                                    updateInfo.cdkExpiredTime?.let { expiredTime ->
-                                        val now = currentTimeSeconds()
-                                        val daysLeft = (expiredTime - now) / (24 * 60 * 60)
-                                        if (daysLeft in 1..7) {
-                                            Spacer(Modifier.height(8.dp))
-                                            Text(
-                                                stringResource(R.string.mirrorCdkExpiredWarning),
-                                                color = MaterialTheme.colorScheme.error,
-                                                fontSize = 12.sp
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    confirmButton = {
-                        if (isFailed) {
-                            TextButton(onClick = {
-                                finalViewModel.openGitHubRelease()
-                            }) {
-                                Text(stringResource(R.string.updateGoToGitHub))
-                            }
-                        } else if (!isDownloading && !isInstalling) {
-                            TextButton(onClick = {
-                                finalViewModel.downloadAndInstallUpdate()
-                            }) {
-                                Text(stringResource(R.string.updateNow))
-                            }
-                        }
-                    },
-                    dismissButton = {
-                        if (!isDownloading && !isInstalling) {
-                            TextButton(onClick = { finalViewModel.dismissUpdateDialog() }) {
-                                Text(stringResource(R.string.updateLater))
-                            }
-                        }
-                    }
-                )
-            }
-
-            // First Launch Dialog
-            if (showFirstLaunchDialog) {
-                AlertDialog(
-                    onDismissRequest = { },
-                    title = { Text(stringResource(R.string.firstLaunchTitle)) },
-                    text = {
-                        Column(
-                            modifier = Modifier
-                                .widthIn(min = 320.dp, max = 420.dp)
-                                .heightIn(max = 400.dp)
-                                .verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.firstLaunchMessage),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-
-                            Spacer(modifier = Modifier.height(4.dp))
-
-                            Text(
-                                text = stringResource(R.string.firstLaunchQuickStartTitle),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-
-                            // Step 1: Install PC Server
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                                )
-                            ) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Text(
-                                        text = stringResource(R.string.firstLaunchStep1Title),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.firstLaunchStep1Desc),
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                }
-                            }
-
-                            // Step 2: Connect
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                                )
-                            ) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Text(
-                                        text = stringResource(R.string.firstLaunchStep2Title),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.firstLaunchStep2Desc),
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                }
-                            }
-
-                            // Step 3: Start
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                                )
-                            ) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Text(
-                                        text = stringResource(R.string.firstLaunchStep3Title),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.firstLaunchStep3Desc),
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                }
-                            }
-                        }
-                    },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            openUrl("https://github.com/MicYou-Dev/MicYou")
-                        }) {
-                            Text(stringResource(R.string.firstLaunchDownloadPc))
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = {
-                            finalViewModel.dismissFirstLaunchDialog()
-                        }) {
-                            Text(stringResource(R.string.firstLaunchGotItButton))
-                        }
-                    }
-                )
-            }
+            AirMicHome(finalViewModel)
 
             // Permission Dialog (Android)
             if (showPermissionDialog && currentPermissions.isNotEmpty()) {

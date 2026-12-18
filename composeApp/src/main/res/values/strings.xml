@@ -6,7 +6,7 @@
     
     <string name="androidAudioProcessingDesc">Use hardware audio processing. May affect output quality.</string>
     <string name="androidAudioProcessingLabel">Built-in Audio Processing</string>
-    <string name="appName">MicYou</string>
+    <string name="appName">AirMic</string>
     <string name="appearanceSection">Appearance</string>
     
     <string name="audioFormatLabel">Audio Format</string>
@@ -98,7 +98,7 @@
     <string name="errorAudioDeviceTitle">Audio Device Error</string>
     
     
-    <string name="errorConnectionRefusedMessage">Connection was refused. The target device may not be running MicYou or is not listening on the specified port.</string>
+    <string name="errorConnectionRefusedMessage">Connection was refused. The target device may not be running AirMic or is not listening on the specified port.</string>
     <string name="errorConnectionRefusedTitle">Connection Refused</string>
     <string name="errorConnectionRefusedWifiMessage">Connection to %s was refused. Please ensure the desktop server is running and configured with the same port.</string>
     
@@ -109,7 +109,7 @@
     <string name="errorUdpPortBlockedMessage">UDP audio port %d is blocked.</string>
     <string name="errorUdpPortBlockedTitle">UDP Port Blocked</string>
     <string name="errorHandshakeFailedMessage">Handshake failed with the target device. This may indicate a version mismatch or protocol error.</string>
-    <string name="errorHandshakeFailedDetailed">Handshake failed: verification with the target device failed. This may be due to a version mismatch or protocol error. Please ensure both devices are using the same version of MicYou.</string>
+    <string name="errorHandshakeFailedDetailed">Handshake failed: verification with the target device failed. This may be due to a version mismatch or protocol error. Please ensure both devices are using the same version of AirMic.</string>
     <string name="errorHandshakeFailedTitle">Handshake Failed</string>
     <string name="errorNetworkTimeoutMessage">Connection timed out. Please check your network connection and target device status.</string>
     <string name="errorNetworkTimeoutTitle">Connection Timeout</string>
@@ -131,7 +131,7 @@
     <string name="errorSuggestionCheckOtherApps">• Check if other applications are using this port</string>
     <string name="errorSuggestionCheckServerConfig">• Check server configuration (port)</string>
     <string name="errorSuggestionCheckServerRunning">• Verify the desktop server is running and ready</string>
-    <string name="errorSuggestionCheckTargetRunning">• Ensure the target device is running MicYou server</string>
+    <string name="errorSuggestionCheckTargetRunning">• Ensure the target device is running AirMic server</string>
     
     
     <string name="errorSuggestionCheckWifiConnected">• Ensure both devices are connected to the same Wi-Fi network</string>
@@ -143,7 +143,7 @@
     
     
     <string name="errorSuggestionVerifyIpAddress">• Double-check the IP address</string>
-    <string name="errorSuggestionVersionMatch">• Ensure both devices use the same MicYou version</string>
+    <string name="errorSuggestionVersionMatch">• Ensure both devices use the same AirMic version</string>
     <string name="errorSuggestionsTitle">Suggestions:</string>
     
     
@@ -161,15 +161,15 @@
     <string name="udpWarningConfirm">OK</string>
     <string name="firstLaunchGotItButton">I know how to use it</string>
     <string name="firstLaunchGuideButton">View Usage Guide</string>
-    <string name="firstLaunchMessage">You seem to be using MicYou for the first time. This app turns your Android device into a high-quality microphone for your computer via Wi-Fi or USB.</string>
+    <string name="firstLaunchMessage">You seem to be using AirMic for the first time. This app turns your Android device into a high-quality microphone for your computer via Wi-Fi or USB.</string>
     <string name="firstLaunchQuickStartTitle">Quick Start Guide</string>
-    <string name="firstLaunchStep1Desc">Download and install MicYou Desktop on your computer</string>
+    <string name="firstLaunchStep1Desc">Download and install AirMic on your computer</string>
     <string name="firstLaunchStep1Title">1. Install PC App</string>
     <string name="firstLaunchStep2Title">2. Connect</string>
     <string name="firstLaunchStep2Desc">Same Wi-Fi: Enter PC IP address\nUSB: Use ADB port forwarding</string>
     <string name="firstLaunchStep3Desc">Tap Start to send phone audio to PC</string>
     <string name="firstLaunchStep3Title">3. Start Streaming</string>
-    <string name="firstLaunchTitle">Welcome to MicYou</string>
+    <string name="firstLaunchTitle">Welcome to AirMic</string>
     
     
     
@@ -186,7 +186,7 @@
     
     
     
-    <string name="introText">MicYou is an open source microphone tool that turns your Android device into a high-quality microphone for your computer. It supports Wi-Fi (TCP) and USB connections, providing low-latency audio transmission.</string>
+    <string name="introText">AirMic is an open source microphone tool that turns your Android device into a high-quality microphone for your computer. It supports Wi-Fi (TCP) and USB connections, providing low-latency audio transmission.</string>
     <string name="ipLabel">IP: </string>
     
     
@@ -258,7 +258,7 @@
     <string name="permissionAllGrantedStatus">All permissions granted (%1$d/%2$d)</string>
     <string name="permissionChecking">Checking permissions...</string>
     <string name="permissionClickToGrant">Click to Grant</string>
-    <string name="permissionDialogMessage">MicYou requires certain permissions to function properly. Please review and grant the following permissions:</string>
+    <string name="permissionDialogMessage">AirMic requires certain permissions to function properly. Please review and grant the following permissions:</string>
     <string name="permissionDialogTitle">App Permissions</string>
     <string name="permissionGranted">Granted</string>
     <string name="permissionManagementLabel">Permission Management</string>
@@ -388,12 +388,12 @@
     <string name="sponsorsDisclaimer">Only showing personal sponsorships to the project creator LanRhyme on Aifadian.</string>
     <string name="sponsorsEmpty">No sponsors yet</string>
     <string name="sponsorsGoToAifadian">Sponsor</string>
-    <string name="app_name">MicYou BT</string>
-    <string name="streaming_notification_title">MicYou Streaming</string>
+    <string name="app_name">AirMic</string>
+    <string name="streaming_notification_title">AirMic Streaming</string>
     <string name="streaming_notification_text">Tap to disconnect</string>
-    <string name="notification_idle_title">MicYou is on</string>
+    <string name="notification_idle_title">AirMic is on</string>
     <string name="notification_idle_text">Tap to manage</string>
-    <string name="qs_tile_label">MicYou BT</string>
+    <string name="qs_tile_label">AirMic</string>
     <string name="qs_toast_connecting">Connecting...</string>
     <string name="qs_toast_connected">Connected</string>
     <string name="qs_toast_failed">Connection failed</string>
@@ -422,8 +422,8 @@
     <string name="headphoneModeLabel">Headphone</string>
     <string name="musicModeLabel">Music</string>
     <string name="connectHeadsetFirst">Connect your Bluetooth headset, then tap Headphone again</string>
-    <string name="headsetGoneUsingPhoneMic">The headphone mic is not available, so MicYou BT is using the phone mic. Tap Headphone to try again.</string>
-    <string name="batteryExemptionAsk">To stop Android from cutting the connection in the background, allow MicYou BT to run without battery limits.</string>
+    <string name="headsetGoneUsingPhoneMic">The headphone mic is not available, so AirMic is using the phone mic. Tap Headphone to try again.</string>
+    <string name="batteryExemptionAsk">To stop Android from cutting the connection in the background, allow AirMic to run without battery limits.</string>
     <string name="pcSoundOnLabel">PC sound: on</string>
     <string name="pcSoundOffLabel">PC sound: off</string>
 </resources>

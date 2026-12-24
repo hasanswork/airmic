@@ -1,0 +1,20 @@
+[package]
+name = "micyou-speech"
+description = "AirMic dictation: the Parakeet speech model, its download and its text output"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+log.workspace = true
+reqwest.workspace = true
+sha2 = "0.10"
+
+[target.'cfg(windows)'.dependencies]
+winapi = { version = "0.3", features = ["winuser", "dxgi", "winerror", "libloaderapi"] }
+# DirectML runs the model on any DirectX 12 graphics card.
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "tls-native", "copy-dylibs", "api-24", "directml"] }
+
+[target.'cfg(not(windows))'.dependencies]
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "tls-native", "copy-dylibs", "api-24"] }

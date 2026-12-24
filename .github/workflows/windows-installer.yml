@@ -16,7 +16,7 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          "version=1.1" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "version=1.2" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: tauri-app/package.json
@@ -53,3 +53,36 @@ jobs:
           name: windows-installer
           path: out/*.exe
           if-no-files-found: error
+
+  # Runs the speech model on Windows, on the processor and through DirectML.
+  speech:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: tauri-app -> target
+          cache-on-failure: true
+      - name: Unit tests
+        run: cargo test --release -p micyou-speech
+        working-directory: tauri-app
+      - name: Build the test program
+        run: cargo build --release -p micyou-speech --example transcribe
+        working-directory: tauri-app
+      - name: Speak and transcribe
+        shell: pwsh
+        working-directory: tauri-app
+        run: |
+          New-Item -ItemType Directory -Force m | Out-Null
+          $base = "https://huggingface.co/istupakov/parakeet-tdt-0.6b-v2-onnx/resolve/13288b36e8b7a7e90d46f10cae60d9c5ec7b1d45"
+          foreach ($f in "vocab.txt","nemo128.onnx","decoder_joint-model.int8.onnx","encoder-model.int8.onnx","encoder-model.fp16.onnx") { curl.exe -sSfL --retry 3 -o "m/$f" "$base/$f" }
+          $say = "Please send the updated price list to the Singapore team before Friday.", "Open the settings page and turn off the virtual microphone."
+          powershell -NoProfile -Command "Add-Type -AssemblyName System.Speech; `$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; `$f = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo 16000, 'Sixteen', 'Mono'; `$s.SetOutputToWaveFile('$PWD\m\a.wav', `$f); `$s.Speak('$($say[0])'); `$s.SetOutputToWaveFile('$PWD\m\b.wav', `$f); `$s.Speak('$($say[1])'); `$s.Dispose()"
+          Get-ChildItem target/release -Filter *.dll -Recurse -Depth 1 | Select-Object FullName, Length | Format-List
+          $exe = Get-ChildItem target/release/examples/transcribe.exe
+          & $exe m m/a.wav m/b.wav m/a.wav | Tee-Object cpu.txt
+          if ($LASTEXITCODE -ne 0) { throw "processor run failed" }
+          foreach ($line in $say) { if (-not (Select-String -Path cpu.txt -SimpleMatch $line -Quiet)) { throw "wrong text for: $line" } }
+          & $exe --gpu m m/a.wav m/b.wav m/a.wav | Tee-Object gpu.txt
+          if ($LASTEXITCODE -ne 0) { Write-Output "::warning::DirectML did not run on this machine" }

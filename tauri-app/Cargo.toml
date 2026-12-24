@@ -8,6 +8,7 @@ members = [
   "crates/micyou-plugin",
   "crates/micyou-plugin/fixtures/native",
   "crates/micyou-core",
+  "crates/micyou-speech",
   "crates/micyou-cli",
   "crates/micyou-tui",
 ]
@@ -27,6 +28,7 @@ micyou-core = { path = "crates/micyou-core", default-features = false }
 micyou-infer = { path = "crates/micyou-infer" }
 micyou-plugin = { path = "crates/micyou-plugin" }
 micyou-protocol = { path = "crates/micyou-protocol" }
+micyou-speech = { path = "crates/micyou-speech" }
 
 clap = { version = "4", features = ["derive"] }
 cpal = "0.18.2"

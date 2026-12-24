@@ -1,17 +1,31 @@
-//! `transcribe [--gpu] <model dir> <16 kHz mono 16-bit wav>...`: prints
+//! `transcribe [--get] [--gpu] [--nano|--large] <model dir> <16 kHz mono 16-bit wav>...`: prints
 //! "file<TAB>audio seconds<TAB>milliseconds<TAB>text" per file.
 use micyou_speech::engine::{Device, Engine};
+use micyou_speech::model::Model;
 
 fn main() {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
-    let gpu = args.first().is_some_and(|a| a == "--gpu");
-    if gpu {
-        args.remove(0);
-    }
+    let mut flag = |name: &str| {
+        let at = args.iter().position(|a| a == name);
+        at.map(|at| args.remove(at)).is_some()
+    };
+    let get = flag("--get");
+    let gpu = flag("--gpu");
+    let model = match (flag("--nano"), flag("--large")) {
+        (true, _) => Model::CohereNano,
+        (_, true) => Model::CohereLarge,
+        _ => Model::Parakeet,
+    };
     let device = if gpu { Device::Gpu } else { Device::Cpu };
+    if get {
+        // As the app does it, addresses and hashes included.
+        let go_on = std::sync::atomic::AtomicBool::new(false);
+        micyou_speech::model::download(std::path::Path::new(&args[0]), model, gpu, &go_on, |_, _| {}).expect("download");
+    }
     let started = std::time::Instant::now();
-    let mut engine = Engine::load(std::path::Path::new(&args[0]), device).expect("load");
-    eprintln!("loaded in {} ms on {device:?}", started.elapsed().as_millis());
+    let mut engine = Engine::load(std::path::Path::new(&args[0]), model, device).expect("load");
+    engine.check().expect("check");
+    eprintln!("{model:?} loaded in {} ms on {device:?}", started.elapsed().as_millis());
     for path in &args[1..] {
         let bytes = std::fs::read(path).expect("read");
         let data = bytes.windows(4).position(|w| w == b"data").expect("wav") + 8;

@@ -61,6 +61,7 @@ export interface ModeStatus {
 // ---- Dictation ----
 
 export type DictationRunOn = 'auto' | 'gpu' | 'cpu';
+export type DictationModel = 'parakeet' | 'cohereNano' | 'cohereLarge';
 
 export interface DictationView {
   enabled: boolean;
@@ -68,10 +69,14 @@ export interface DictationView {
   hold: boolean;
   runOn: DictationRunOn;
   phase: 'none' | 'loading' | 'ready' | 'listening' | 'writing';
-  download: { gpu: boolean; done: number; total: number } | null;
+  download: { model: DictationModel; gpu: boolean; done: number; total: number } | null;
   onGpu: boolean | null;
   gpuName: string | null;
+  /** The chosen model can use the graphics card without another download. */
   gpuModel: boolean;
+  gpuSize: number;
+  model: DictationModel;
+  models: { id: DictationModel; installed: boolean; size: number }[];
   last: { text: string; ms: number; gpu: boolean } | null;
   notice: { code: string; detail: string } | null;
   capturing: boolean;

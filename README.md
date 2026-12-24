@@ -24,11 +24,13 @@ Both files are on the [Releases](https://github.com/hasanswork/airmic/releases/l
 
 ## Dictation
 
-1. On the PC, open **Dictation** and download the speech model once (650 MB). After that it works without the internet, and speech is turned into text on the PC itself.
+1. On the PC, open **Dictation** and download a speech model once (650 MB for the standard one). After that it works without the internet, and speech is turned into text on the PC itself.
 2. Hold **Right Ctrl**, speak and let go. The text is typed where the cursor is and also copied to the clipboard.
 
 - English only, US and UK. The key can be changed, and can be pressed to start and stop instead of held.
-- It runs on the processor. A graphics card can be used instead, with a separate 1.4 GB download.
+- "Um", "uh" and "hmm" are left out, together with the commas they leave behind.
+- Three speech models to choose from: Parakeet (fastest, 650 MB), Cohere Nano (balanced, 550 MB) and Cohere Large (most accurate in published tests, slowest, 2.3 GB).
+- They run on the processor or on a graphics card. Parakeet needs a separate 1.4 GB download for the graphics card.
 - In a remote desktop window that sends every key to the other computer, choose a key it leaves to Windows (Right Alt for Airscale). The remote desktop program must not run as administrator, or AirMic cannot see the key.
 
 ## Changes from MicYou 2.2.3 (December 2026)
@@ -43,6 +45,8 @@ Both files are on the [Releases](https://github.com/hasanswork/airmic/releases/l
 
 - MicYou is by [LanRhyme and contributors](https://github.com/MicYou-Dev/MicYou/graphs/contributors). AirMic keeps the same license, GPL-3.0 with the MicYou Plugin Exception (see [LICENSE](LICENSE)).
 - Dictation uses [Parakeet TDT 0.6B v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) by NVIDIA (CC-BY-4.0), in the [ONNX version](https://huggingface.co/istupakov/parakeet-tdt-0.6b-v2-onnx) by istupakov, downloaded from Hugging Face on request.
+- The other two are [Cohere Transcribe 2](https://huggingface.co/CohereLabs/cohere-transcribe-2.0) and [2 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) by Cohere Labs (Apache 2.0), in the ONNX versions by onnx-community, also downloaded on request.
+- The short test recording for graphics cards is from [LibriSpeech](https://www.openslr.org/12) (CC BY 4.0).
 
 The original MicYou README follows. Parts of it do not apply to AirMic.
 

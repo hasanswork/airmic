@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { command, type DictationRunOn, type DictationView } from '@/platform';
+import { command, type DictationModel, type DictationRunOn, type DictationView } from '@/platform';
 import AmIcon from './AmIcon.vue';
 import AmMeter from './AmMeter.vue';
 import AmSwitch from './AmSwitch.vue';
@@ -19,6 +19,8 @@ defineEmits<{ goMic: [] }>();
 const { t, te } = useI18n();
 const RUN_ON = ['auto', 'gpu', 'cpu'] as const;
 const MB = 1_000_000;
+const size = (bytes: number) =>
+  bytes < 1000 * MB ? `${Math.round(bytes / MB)} MB` : `${(bytes / MB / 1000).toFixed(1)} GB`;
 
 /** Some sentences differ when the key toggles. */
 const words = (part: 'head' | 'sub') => {
@@ -26,16 +28,24 @@ const words = (part: 'head' | 'sub') => {
   return t(!props.view.hold && te(`${key}Toggle`) ? `${key}Toggle` : key);
 };
 
-// The graphics card needs its own model; ask before fetching 1.4 GB.
+const current = computed(() => props.view.models.find((m) => m.id === props.view.model));
+const picking = ref(false);
+function use(model: DictationModel) {
+  askGpu.value = false;
+  tell(command('set_dictation', { model }));
+}
+
+// Parakeet needs a second, larger download for the graphics card; ask first.
 const askGpu = ref(false);
+const busy = computed(() => ['loading', 'listening', 'writing'].includes(props.view.phase));
 const gpuDownload = computed(() => props.view.download?.gpu === true);
 function choose(runOn: DictationRunOn) {
   askGpu.value = runOn === 'gpu' && !props.view.gpuModel;
   if (!askGpu.value) tell(command('set_dictation', { runOn }));
 }
-function download(gpu: boolean) {
+function download(gpu: boolean, model = props.view.model) {
   askGpu.value = false;
-  tell(command('download_dictation_model', { gpu }));
+  tell(command('download_dictation_model', { model, gpu }));
 }
 const chosen = computed(() => (gpuDownload.value || askGpu.value ? 'gpu' : props.view.runOn));
 
@@ -44,7 +54,7 @@ const runNote = computed(() => {
   if (!gpuName) return t('airmic.dict.noGpu');
   if (runOn === 'cpu') return t('airmic.dict.cpuNote');
   if (onGpu) return t('airmic.dict.usingGpu', { name: gpuName });
-  return runOn === 'gpu' ? t('airmic.dict.gpuNote') : t('airmic.dict.usingCpu');
+  return runOn === 'gpu' && !props.view.gpuModel ? t('airmic.dict.gpuNote') : t('airmic.dict.usingCpu');
 });
 const last = computed(() => {
   const spoken = props.view.last;
@@ -59,11 +69,11 @@ const last = computed(() => {
   <div class="body">
     <div><span class="state" :class="DICTATION_TONE[phase] || 'n'"><i class="d" :class="DICTATION_TONE[phase]" />{{ $t(`airmic.dict.state.${phase}`) }}</span></div>
     <h3>{{ words('head') }}</h3>
-    <p class="sub">{{ words('sub') }}</p>
+    <p class="sub">{{ phase === 'none' && current ? $t('airmic.dict.sub.none', { size: size(current.size) }) : words('sub') }}</p>
 
     <div class="well">
       <template v-if="phase === 'none'">
-        <div class="said dimtxt">{{ $t('airmic.dict.model') }}</div>
+        <div class="said dimtxt">{{ $t(`airmic.dict.models.${view.model}.name`) }}. {{ $t('airmic.dict.model') }}</div>
         <button class="btn p" @click="download(false)"><AmIcon name="dl" />{{ $t('airmic.dict.get') }}</button>
       </template>
       <template v-else-if="phase === 'download' && view.download">
@@ -122,20 +132,41 @@ const last = computed(() => {
             role="radio"
             :aria-checked="chosen === choice"
             :class="{ on: chosen === choice }"
-            :disabled="gpuDownload || phase === 'none' || phase === 'download' || (choice === 'gpu' && !view.gpuName)"
+            :disabled="!!view.download || phase === 'none' || phase === 'download' || (choice === 'gpu' && !view.gpuName)"
             :title="choice === 'gpu' && !view.gpuName ? $t('airmic.dict.noGpu') : ''"
             @click="choose(choice)"
           >{{ $t(`airmic.dict.${choice}`) }}</button>
         </div>
       </div>
+      <div class="row">
+        <AmIcon name="type" />
+        <div>
+          <b>{{ $t('airmic.dict.speech') }}</b>
+          <small>{{ $t(`airmic.dict.models.${view.model}.name`) }}<span class="tag">{{ $t(`airmic.dict.models.${view.model}.tag`) }}</span></small>
+        </div>
+        <button class="btn sm" :aria-expanded="picking" @click="picking = !picking">{{ $t(picking ? 'airmic.dict.done' : 'airmic.dict.change') }}</button>
+      </div>
+      <template v-if="picking">
+        <div v-for="model in view.models" :key="model.id" class="row choice">
+          <div>
+            <b>{{ $t(`airmic.dict.models.${model.id}.name`) }}<span class="tag">{{ $t(`airmic.dict.models.${model.id}.tag`) }}</span></b>
+            <small>{{ $t(`airmic.dict.models.${model.id}.note`) }}</small>
+            <div v-if="view.download?.model === model.id && !view.download.gpu" class="bar"><i :style="{ width: `${percent}%` }" /></div>
+          </div>
+          <button v-if="view.download?.model === model.id && !view.download.gpu" class="btn sm" @click="tell(command('cancel_dictation_download'))">{{ $t('airmic.dict.cancel') }}</button>
+          <button v-else-if="!model.installed" class="btn sm" :disabled="!!view.download" @click="download(false, model.id)"><AmIcon name="dl" />{{ size(model.size) }}</button>
+          <span v-else-if="model.id === view.model" class="inuse">{{ $t('airmic.dict.inUse') }}</span>
+          <button v-else class="btn sm" :disabled="busy" @click="use(model.id)">{{ $t('airmic.dict.use') }}</button>
+        </div>
+      </template>
       <div v-if="gpuDownload" class="row">
         <AmIcon name="dl" />
-        <div><b>{{ $t('airmic.dict.gpuLoading') }}</b><small>{{ $t('airmic.dict.gpuPercent', { percent }) }}</small></div>
+        <div><b>{{ $t('airmic.dict.gpuLoading') }}</b><small>{{ $t('airmic.dict.gpuPercent', { percent, size: size(view.gpuSize) }) }}</small></div>
         <button class="btn sm" @click="tell(command('cancel_dictation_download'))">{{ $t('airmic.dict.cancel') }}</button>
       </div>
       <div v-else-if="askGpu" class="row">
         <AmIcon name="dl" />
-        <div><b>{{ $t('airmic.dict.gpuAsk') }}</b><small>{{ $t('airmic.dict.gpuAskNote') }}</small></div>
+        <div><b>{{ $t('airmic.dict.gpuAsk') }}</b><small>{{ $t('airmic.dict.gpuAskNote', { size: size(view.gpuSize) }) }}</small></div>
         <button class="btn sm" @click="askGpu = false">{{ $t('airmic.dict.notNow') }}</button>
         <button class="btn sm p" @click="download(true)">{{ $t('airmic.dict.gpuGet') }}</button>
       </div>

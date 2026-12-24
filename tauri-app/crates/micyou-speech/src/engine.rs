@@ -1,7 +1,10 @@
-//! Parakeet TDT 0.6B v2 (English) on ONNX Runtime: 16 kHz mono in, text out.
+//! Speech models on ONNX Runtime: 16 kHz mono in, English text out.
+//! Parakeet is here, Cohere Transcribe in [`crate::cohere`].
 
+use crate::cohere::Cohere;
+use crate::model::Model;
 use ort::environment::Environment;
-use ort::session::builder::GraphOptimizationLevel;
+use ort::session::builder::{AutoDevicePolicy, GraphOptimizationLevel, SessionBuilder};
 use ort::session::Session;
 use ort::value::TensorRef;
 use std::path::Path;
@@ -16,10 +19,10 @@ const MAX_CHUNK: usize = 60 * SAMPLE_RATE;
 /// A chunk is cut at its quietest point within this much of its end.
 const CUT_SEARCH: usize = 12 * SAMPLE_RATE;
 /// The model tends to drop a first word that starts at sample zero.
-const LEAD_SILENCE: usize = SAMPLE_RATE / 4;
+pub(crate) const LEAD_SILENCE: usize = SAMPLE_RATE / 4;
 
 /// Audio lengths on the graphics card are rounded up to this.
-const GPU_STEP: usize = 5 * SAMPLE_RATE;
+pub(crate) const GPU_STEP: usize = 5 * SAMPLE_RATE;
 
 /// What the model runs on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,9 +31,20 @@ pub enum Device {
     Gpu,
 }
 
-type Error = Box<dyn std::error::Error + Send + Sync>;
+pub(crate) type Error = Box<dyn std::error::Error + Send + Sync>;
+
+enum Kind {
+    Parakeet(Parakeet),
+    Cohere(Cohere),
+}
 
 pub struct Engine {
+    model: Model,
+    device: Device,
+    kind: Kind,
+}
+
+struct Parakeet {
     preprocessor: Session,
     encoder: Session,
     decoder: Session,
@@ -60,7 +74,15 @@ fn environment() -> Result<Environment, Error> {
     Ok(environment)
 }
 
-fn open(environment: &Environment, path: &Path, device: Device) -> Result<Session, Error> {
+/// Said openly: left alone, `ort` asks for the most efficient device, which
+/// can be a graphics chip.
+fn on_processor(builder: SessionBuilder) -> Result<SessionBuilder, Error> {
+    Ok(builder
+        .with_auto_device(AutoDevicePolicy::PreferCPU)
+        .map_err(|e| e.to_string())?)
+}
+
+pub(crate) fn open(environment: &Environment, path: &Path, device: Device) -> Result<Session, Error> {
     let builder = Session::builder(environment)
         .map_err(|e| e.to_string())?
         .with_optimization_level(GraphOptimizationLevel::All)
@@ -82,12 +104,14 @@ fn open(environment: &Environment, path: &Path, device: Device) -> Result<Sessio
                 .error_on_failure()])
             .map_err(|e| e.to_string())?
     } else {
-        builder
+        on_processor(builder)?
     };
     #[cfg(not(windows))]
     if device == Device::Gpu {
         return Err("the graphics card is only used on Windows".into());
     }
+    #[cfg(not(windows))]
+    let builder = on_processor(builder)?;
     let mut builder = builder;
     Ok(builder
         .commit_from_file(path)
@@ -109,7 +133,7 @@ fn load_vocab(path: &Path) -> Result<Vec<String>, Error> {
     Ok(vocab)
 }
 
-fn argmax(values: &[f32]) -> usize {
+pub(crate) fn argmax(values: &[f32]) -> usize {
     let mut best = 0;
     for (i, v) in values.iter().enumerate() {
         if *v > values[best] {
@@ -133,13 +157,13 @@ fn join_tokens(vocab: &[String], ids: &[usize]) -> String {
 }
 
 /// Splits long audio at quiet points so no word is cut in half.
-fn chunks(samples: &[f32]) -> Vec<&[f32]> {
+fn chunks(samples: &[f32], max: usize, search: usize) -> Vec<&[f32]> {
     let mut rest = samples;
     let mut out = Vec::new();
-    while rest.len() > MAX_CHUNK {
+    while rest.len() > max {
         const WINDOW: usize = SAMPLE_RATE / 5;
-        let from = MAX_CHUNK - CUT_SEARCH;
-        let cut = (from..MAX_CHUNK - WINDOW)
+        let from = max - search;
+        let cut = (from..max - WINDOW)
             .step_by(WINDOW / 4)
             .min_by(|a, b| {
                 let energy = |at: usize| rest[at..at + WINDOW].iter().map(|s| s * s).sum::<f32>();
@@ -156,18 +180,71 @@ fn chunks(samples: &[f32]) -> Vec<&[f32]> {
 }
 
 impl Engine {
-    /// `dir` holds the files listed in [`crate::model`].
-    pub fn load(dir: &Path, device: Device) -> Result<Self, Error> {
+    /// `base` holds the files listed in [`crate::model`].
+    pub fn load(base: &Path, model: Model, device: Device) -> Result<Self, Error> {
+        let (dir, environment) = (model.dir(base), environment()?);
+        let kind = match model {
+            Model::Parakeet => Kind::Parakeet(Parakeet::load(&environment, &dir, device)?),
+            Model::CohereNano | Model::CohereLarge => Kind::Cohere(Cohere::load(&environment, &dir, device)?),
+        };
+        Ok(Self { model, device, kind })
+    }
+
+    pub fn device(&self) -> Device {
+        self.device
+    }
+
+    pub fn model(&self) -> Model {
+        self.model
+    }
+
+    /// Transcribe 16 kHz mono samples, without "um" and "hmm".
+    pub fn transcribe(&mut self, samples: &[f32]) -> Result<String, Error> {
+        let (max, search) = match self.kind {
+            Kind::Parakeet(_) => (MAX_CHUNK, CUT_SEARCH),
+            Kind::Cohere(_) => (crate::cohere::MAX_CHUNK, crate::cohere::CUT_SEARCH),
+        };
+        let mut parts = Vec::new();
+        for chunk in chunks(samples, max, search) {
+            let text = match &mut self.kind {
+                Kind::Parakeet(parakeet) => parakeet.transcribe(chunk)?,
+                Kind::Cohere(cohere) => cohere.transcribe(chunk)?,
+            };
+            if !text.is_empty() {
+                parts.push(text);
+            }
+        }
+        Ok(crate::tidy::tidy(&parts.join(" ")))
+    }
+
+    /// Some graphics drivers answer with nonsense instead of an error: let the
+    /// model hear a known sentence. This also prepares the card.
+    pub fn check(&mut self) -> Result<(), Error> {
+        // From LibriSpeech (CC BY 4.0), a reading of the public domain.
+        let spoken: Vec<f32> = include_bytes!("check.pcm")
+            .chunks_exact(2)
+            .map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0)
+            .collect();
+        let heard = self.transcribe(&spoken)?;
+        if heard.to_lowercase().contains("where is my brother now") {
+            Ok(())
+        } else {
+            Err(format!("the test sentence came out wrong ({} characters)", heard.len()).into())
+        }
+    }
+}
+
+impl Parakeet {
+    fn load(environment: &Environment, dir: &Path, device: Device) -> Result<Self, Error> {
         let encoder_name = match device {
             Device::Cpu => crate::model::ENCODER_CPU,
             Device::Gpu => crate::model::ENCODER_GPU,
         };
-        let environment = environment()?;
-        let encoder = open(&environment, &dir.join(encoder_name), device)?;
+        let encoder = open(environment, &dir.join(encoder_name), device)?;
         // The two small parts run many tiny steps, which a graphics card only
         // slows down with copying.
-        let decoder = open(&environment, &dir.join(crate::model::DECODER), Device::Cpu)?;
-        let preprocessor = open(&environment, &dir.join(crate::model::PREPROCESSOR), Device::Cpu)?;
+        let decoder = open(environment, &dir.join(crate::model::DECODER), Device::Cpu)?;
+        let preprocessor = open(environment, &dir.join(crate::model::PREPROCESSOR), Device::Cpu)?;
         let vocab = load_vocab(&dir.join(crate::model::VOCAB))?;
         let blank = vocab
             .iter()
@@ -193,23 +270,7 @@ impl Engine {
         })
     }
 
-    pub fn device(&self) -> Device {
-        self.device
-    }
-
-    /// Transcribe 16 kHz mono samples, without "um" and "hmm".
-    pub fn transcribe(&mut self, samples: &[f32]) -> Result<String, Error> {
-        let mut parts = Vec::new();
-        for chunk in chunks(samples) {
-            let text = self.transcribe_chunk(chunk)?;
-            if !text.is_empty() {
-                parts.push(text);
-            }
-        }
-        Ok(crate::tidy::tidy(&parts.join(" ")))
-    }
-
-    fn transcribe_chunk(&mut self, samples: &[f32]) -> Result<String, Error> {
+    fn transcribe(&mut self, samples: &[f32]) -> Result<String, Error> {
         let mut padded = vec![0.0f32; LEAD_SILENCE];
         padded.extend_from_slice(samples);
         // A few frames of silence let the last word finish.
@@ -297,10 +358,10 @@ mod tests {
         let mut samples = vec![0.5f32; 70 * SAMPLE_RATE];
         let quiet = 55 * SAMPLE_RATE;
         samples[quiet..quiet + SAMPLE_RATE / 2].fill(0.0);
-        let parts = chunks(&samples);
+        let parts = chunks(&samples, MAX_CHUNK, CUT_SEARCH);
         assert_eq!(parts.len(), 2);
         assert!((quiet..quiet + SAMPLE_RATE / 2).contains(&parts[0].len()));
         assert_eq!(parts.iter().map(|p| p.len()).sum::<usize>(), samples.len());
-        assert_eq!(chunks(&samples[..SAMPLE_RATE]).len(), 1);
+        assert_eq!(chunks(&samples[..SAMPLE_RATE], MAX_CHUNK, CUT_SEARCH).len(), 1);
     }
 }

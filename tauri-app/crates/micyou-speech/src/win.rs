@@ -231,7 +231,7 @@ pub fn type_text(text: &str) -> Result<(), String> {
 }
 
 /// Name of the first real graphics card, if there is one.
-pub fn gpu_name() -> Option<String> {
+pub fn gpu() -> Option<(String, usize)> {
     use winapi::shared::dxgi::{
         CreateDXGIFactory1, IDXGIAdapter1, IDXGIFactory1, DXGI_ADAPTER_DESC1,
         DXGI_ADAPTER_FLAG_SOFTWARE,
@@ -264,7 +264,7 @@ pub fn gpu_name() -> Option<String> {
             index += 1;
         }
         (*factory).Release();
-        best.map(|(_, name)| name)
+        best.map(|(memory, name)| (name, memory))
     }
 }
 

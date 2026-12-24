@@ -873,7 +873,7 @@
       },
       "sub": {
         "off": "Switch it on below to type with your voice.",
-        "none": "One download of 650 MB puts the speech model on this PC. After that it works without the internet.",
+        "none": "One download of {size} puts the speech model on this PC. After that it works without the internet.",
         "download": "You can keep using the microphone while this finishes.",
         "loading": "This takes a few seconds after AirMic starts.",
         "ready": "Let go and the text is typed where your cursor is.",
@@ -884,7 +884,7 @@
         "phone": "Dictation listens to your phone, so it has to be live first.",
         "muted": "Switch the microphone on to dictate."
       },
-      "model": "Parakeet, English (US and UK). Runs on this PC.",
+      "model": "English (US and UK), runs on this PC.",
       "get": "Download the speech model",
       "cancel": "Cancel",
       "amount": "{done} MB of {total} MB",
@@ -903,6 +903,28 @@
       "keyPress": "Press a key…",
       "keyWhich": "Ctrl, Alt, Shift, Caps Lock or F1 to F24",
       "toggle": "Toggle",
+      "speech": "Speech model",
+      "change": "Change",
+      "done": "Done",
+      "use": "Use",
+      "inUse": "In use",
+      "models": {
+        "parakeet": {
+          "name": "Parakeet",
+          "tag": "Fastest",
+          "note": "Quick and accurate on every PC. The best one to start with."
+        },
+        "cohereNano": {
+          "name": "Cohere Nano",
+          "tag": "Balanced",
+          "note": "Newer. Better in published tests, takes about twice as long."
+        },
+        "cohereLarge": {
+          "name": "Cohere Large",
+          "tag": "Most accurate",
+          "note": "Best in published tests, but the slowest. Needs 3 GB of memory."
+        }
+      },
       "runOn": "Run on",
       "auto": "Automatic",
       "gpu": "GPU",
@@ -913,11 +935,11 @@
       "cpuNote": "Works on every PC, a bit slower",
       "noGpu": "No graphics card found, using the CPU",
       "gpuAsk": "The GPU needs its own model",
-      "gpuAskNote": "One more download of 1.4 GB",
+      "gpuAskNote": "One more download of {size}",
       "gpuGet": "Download",
       "notNow": "Not now",
       "gpuLoading": "Getting the GPU model",
-      "gpuPercent": "{percent} % of 1.4 GB",
+      "gpuPercent": "{percent} % of {size}",
       "notice": {
         "muted": "The microphone is muted",
         "noPhone": "The phone is not connected",

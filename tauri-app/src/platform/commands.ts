@@ -5,7 +5,7 @@ import type {
   BlackHoleResult,
   BlackHoleStatus,
   BlurRect,
-  DictationRunOn,
+  DictationModel, DictationRunOn,
   DictationView,
   InstalledTheme,
   MenuNode,
@@ -52,8 +52,8 @@ export interface Commands {
 
   // Dictation
   get_dictation: { args: NoArgs; result: DictationView };
-  set_dictation: { args: { enabled?: boolean; hold?: boolean; runOn?: DictationRunOn }; result: void };
-  download_dictation_model: { args: { gpu: boolean }; result: void };
+  set_dictation: { args: { enabled?: boolean; hold?: boolean; runOn?: DictationRunOn; model?: DictationModel }; result: void };
+  download_dictation_model: { args: { model: DictationModel; gpu: boolean }; result: void };
   cancel_dictation_download: { args: NoArgs; result: void };
   capture_dictation_key: { args: { on: boolean }; result: void };
 

@@ -92,6 +92,8 @@ button.k:disabled{opacity:.55}button.k:disabled:hover{filter:none}
 .oops.bad{color:var(--red)}
 .pick{width:100%;text-align:left}.pick:hover{background:var(--line)}.pick svg{color:var(--blueText)}.pick i{width:21px;flex:none}
 .list>.row:first-child{border-radius:14px 14px 0 0}.list>.row:last-child{border-radius:0 0 14px 14px}.list>.row:only-child{border-radius:14px}
+.tag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:6px;font-size:12px;font-weight:600;color:var(--blueText);background:color-mix(in srgb,var(--blue) 14%,transparent)}
+.choice{padding-left:51px}.inuse{color:var(--green);font-size:13px;font-weight:600;padding:0 12px}
 .link{color:var(--blueText);font-weight:600}.link:hover{text-decoration:underline}
 .veil{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 60%,rgba(0,0,0,.5))}
 .ask{width:380px;padding:22px;border-radius:16px;background:var(--key);box-shadow:inset 0 1px 0 var(--edge),0 24px 60px -16px rgba(0,0,0,.6)}

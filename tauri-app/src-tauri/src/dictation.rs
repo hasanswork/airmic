@@ -8,7 +8,7 @@
 use micyou_core::server::voice_tap::{self, VoiceTap};
 use micyou_core::stats::NetworkStats;
 use micyou_speech::engine::{self, Device, Engine};
-use micyou_speech::model;
+use micyou_speech::model::{self, Model};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -43,11 +43,12 @@ pub struct Settings {
     /// True: record while the key is held. False: one press starts, one stops.
     hold: bool,
     run_on: RunOn,
+    model: Model,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { enabled: true, key: DEFAULT_KEY, hold: true, run_on: RunOn::Auto }
+        Self { enabled: true, key: DEFAULT_KEY, hold: true, run_on: RunOn::Auto, model: Model::Parakeet }
     }
 }
 
@@ -88,6 +89,7 @@ enum Phase {
 
 #[derive(Clone, Serialize)]
 struct Download {
+    model: Model,
     gpu: bool,
     done: u64,
     total: u64,
@@ -117,6 +119,16 @@ struct State {
     notice: Option<Notice>,
     capturing: bool,
     gpu_name: Option<String>,
+    strong_gpu: bool,
+}
+
+/// One line of the list to choose from.
+#[derive(Clone, Serialize)]
+struct Choice {
+    id: Model,
+    installed: bool,
+    /// Bytes to download.
+    size: u64,
 }
 
 /// What the windows show.
@@ -132,6 +144,9 @@ pub struct View {
     on_gpu: Option<bool>,
     gpu_name: Option<String>,
     gpu_model: bool,
+    gpu_size: u64,
+    model: Model,
+    models: Vec<Choice>,
     last: Option<Last>,
     notice: Option<Notice>,
     capturing: bool,
@@ -165,8 +180,14 @@ fn key_name(vk: u32) -> String {
     if vk == DEFAULT_KEY { "Right Ctrl".into() } else { format!("Key {vk}") }
 }
 
-fn wanted_device(run_on: RunOn, has_gpu: bool, gpu_model: bool) -> Device {
-    if run_on != RunOn::Cpu && has_gpu && gpu_model { Device::Gpu } else { Device::Cpu }
+/// Own memory of a graphics card, in bytes, that is worth using unasked. The
+/// graphics part of a processor is no faster than the processor.
+const STRONG_GPU: usize = 3_500_000_000;
+
+/// `worth_it` only counts for the automatic choice.
+fn wanted_device(run_on: RunOn, has_gpu: bool, gpu_model: bool, worth_it: bool) -> Device {
+    let wanted = run_on == RunOn::Gpu || (run_on == RunOn::Auto && worth_it);
+    if wanted && has_gpu && gpu_model { Device::Gpu } else { Device::Cpu }
 }
 
 fn to_model_rate(samples: &[f32]) -> Result<Vec<f32>, String> {
@@ -202,6 +223,7 @@ impl Dictation {
                 notice: None,
                 capturing: false,
                 gpu_name: None,
+                strong_gpu: false,
             }),
             tap,
             stats,
@@ -244,7 +266,17 @@ impl Dictation {
             download: state.download.clone(),
             on_gpu: state.device.map(|device| device == Device::Gpu),
             gpu_name: state.gpu_name.clone(),
-            gpu_model: model::installed(&self.dir, true),
+            gpu_model: model::installed(&self.dir, state.settings.model, true),
+            gpu_size: model::size(state.settings.model, true),
+            model: state.settings.model,
+            models: Model::ALL
+                .into_iter()
+                .map(|id| Choice {
+                    id,
+                    installed: model::installed(&self.dir, id, false),
+                    size: model::size(id, false),
+                })
+                .collect(),
             last: state.last.clone(),
             notice: state.notice.clone(),
             capturing: state.capturing,
@@ -289,9 +321,12 @@ impl Dictation {
     fn run_jobs(&self, jobs: Receiver<Job>) {
         #[cfg(windows)]
         {
-            let gpu = micyou_speech::win::gpu_name();
-            log::info!("[Dictation] graphics card: {}", gpu.as_deref().unwrap_or("none"));
-            self.change(|state| state.gpu_name = gpu);
+            let gpu = micyou_speech::win::gpu();
+            log::info!("[Dictation] graphics card: {gpu:?}");
+            self.change(|state| {
+                state.strong_gpu = gpu.as_ref().is_some_and(|(_, memory)| *memory >= STRONG_GPU);
+                state.gpu_name = gpu.map(|(name, _)| name);
+            });
         }
         let mut engine: Option<Engine> = None;
         for job in jobs {
@@ -303,13 +338,14 @@ impl Dictation {
     }
 
     fn refresh(&self, engine: &mut Option<Engine>) {
-        let (enabled, run_on, has_gpu) = {
+        let (enabled, run_on, model, has_gpu, strong_gpu) = {
             let state = self.lock();
-            (state.settings.enabled, state.settings.run_on, state.gpu_name.is_some())
+            (state.settings.enabled, state.settings.run_on, state.settings.model, state.gpu_name.is_some(), state.strong_gpu)
         };
-        if !model::installed(&self.dir, false) || !enabled {
+        let installed = model::installed(&self.dir, model, false);
+        if !installed || !enabled {
             *engine = None;
-            let phase = if model::installed(&self.dir, false) { Phase::Ready } else { Phase::None };
+            let phase = if installed { Phase::Ready } else { Phase::None };
             self.change(|state| {
                 state.phase = phase;
                 state.device = None;
@@ -320,8 +356,10 @@ impl Dictation {
             return;
         }
         self.create_overlay();
-        let device = wanted_device(run_on, has_gpu, model::installed(&self.dir, true));
-        if engine.as_ref().is_some_and(|engine| engine.device() == device) {
+        // Parakeet for graphics cards was a download of its own: a choice made.
+        let worth_it = model == Model::Parakeet || strong_gpu;
+        let device = wanted_device(run_on, has_gpu, model::installed(&self.dir, model, true), worth_it);
+        if engine.as_ref().is_some_and(|engine| engine.model() == model && engine.device() == device) {
             self.change(|state| state.phase = Phase::Ready);
             return;
         }
@@ -330,7 +368,7 @@ impl Dictation {
             state.notice = None;
         });
         *engine = None; // free the memory first
-        *engine = self.load(device);
+        *engine = self.load(model, device);
         let device = engine.as_ref().map(Engine::device);
         self.change(|state| {
             state.device = device;
@@ -338,7 +376,7 @@ impl Dictation {
         });
     }
 
-    fn load(&self, device: Device) -> Option<Engine> {
+    fn load(&self, model: Model, device: Device) -> Option<Engine> {
         // A faulty graphics driver can take the whole app down. The mark left
         // behind then keeps the next start on the processor.
         let mark = self.dir.join("gpu-starting");
@@ -347,14 +385,14 @@ impl Dictation {
                 let _ = std::fs::remove_file(&mark);
                 self.update(|settings| settings.run_on = RunOn::Cpu);
                 self.note("gpuFailed", "AirMic closed unexpectedly while starting the graphics card");
-                return self.load(Device::Cpu);
+                return self.load(model, Device::Cpu);
             }
             let _ = std::fs::write(&mark, "");
         }
         let started = Instant::now();
         // The first run is slow; do it now instead of on the first sentence.
-        let loaded = Engine::load(&self.dir, device).and_then(|mut engine| {
-            engine.transcribe(&vec![0.0; engine::SAMPLE_RATE])?;
+        let loaded = Engine::load(&self.dir, model, device).and_then(|mut engine| {
+            engine.check()?;
             Ok(engine)
         });
         if device == Device::Gpu {
@@ -362,12 +400,12 @@ impl Dictation {
         }
         match loaded {
             Ok(engine) => {
-                log::info!("[Dictation] model ready on {device:?} after {} ms", started.elapsed().as_millis());
+                log::info!("[Dictation] model ready on {device:?} ({model:?}) after {} ms", started.elapsed().as_millis());
                 Some(engine)
             }
             Err(e) if device == Device::Gpu => {
                 self.note("gpuFailed", e);
-                self.load(Device::Cpu)
+                self.load(model, Device::Cpu)
             }
             Err(e) => {
                 self.note("loadFailed", e);
@@ -379,6 +417,7 @@ impl Dictation {
     fn transcribe(&self, engine: &mut Option<Engine>, samples: Vec<f32>) {
         let seconds = samples.len() as f32 / voice_tap::SAMPLE_RATE as f32;
         let started = Instant::now();
+        let model = self.lock().settings.model;
         let run = |engine: &mut Option<Engine>| -> Result<String, String> {
             let audio = to_model_rate(&samples)?;
             let engine = engine.as_mut().ok_or("the speech model is not loaded")?;
@@ -386,14 +425,14 @@ impl Dictation {
         };
         if engine.is_none() {
             // Starting it failed earlier; the sentence is worth another try.
-            *engine = self.load(Device::Cpu);
+            *engine = self.load(model, Device::Cpu);
         }
         let mut result = run(engine);
         if let (Err(e), Some(Device::Gpu)) = (&result, engine.as_ref().map(Engine::device)) {
             // Lose the graphics card, not the sentence.
             self.note("gpuFailed", e);
             *engine = None;
-            *engine = self.load(Device::Cpu);
+            *engine = self.load(model, Device::Cpu);
             result = run(engine);
         }
         let device = engine.as_ref().map(Engine::device);
@@ -527,13 +566,13 @@ impl Dictation {
         });
     }
 
-    fn download(self: &Arc<Self>, gpu: bool) {
+    fn download(self: &Arc<Self>, model: Model, gpu: bool) {
         {
             let mut state = self.lock();
             if state.download.is_some() {
                 return;
             }
-            state.download = Some(Download { gpu, done: 0, total: 0 });
+            state.download = Some(Download { model, gpu, done: 0, total: 0 });
             state.notice = None;
         }
         self.cancel_download.store(false, Ordering::Relaxed);
@@ -541,19 +580,22 @@ impl Dictation {
         let this = self.clone();
         std::thread::spawn(move || {
             let mut told = Instant::now();
-            let result = model::download(&this.dir, gpu, &this.cancel_download, |done, total| {
+            let result = model::download(&this.dir, model, gpu, &this.cancel_download, |done, total| {
                 if told.elapsed() > Duration::from_millis(300) || done == total {
                     told = Instant::now();
-                    this.change(|state| state.download = Some(Download { gpu, done, total }));
+                    this.change(|state| state.download = Some(Download { model, gpu, done, total }));
                 }
             });
             this.change(|state| state.download = None);
             match result {
                 Ok(()) => {
-                    log::info!("[Dictation] speech model downloaded (graphics card version: {gpu})");
-                    if gpu {
-                        this.update(|settings| settings.run_on = RunOn::Gpu);
-                    }
+                    log::info!("[Dictation] {model:?} downloaded (graphics card version: {gpu})");
+                    this.update(|settings| {
+                        settings.model = model;
+                        if gpu {
+                            settings.run_on = RunOn::Gpu;
+                        }
+                    });
                     let _ = this.jobs.send(Job::Refresh);
                 }
                 Err(_) if this.cancel_download.load(Ordering::Relaxed) => {}
@@ -750,20 +792,23 @@ pub fn set_dictation(
     enabled: Option<bool>,
     hold: Option<bool>,
     run_on: Option<RunOn>,
+    model: Option<Model>,
 ) {
+    let reload = enabled.is_some() || run_on.is_some() || model.is_some();
     dictation.update(|settings| {
         settings.enabled = enabled.unwrap_or(settings.enabled);
         settings.hold = hold.unwrap_or(settings.hold);
         settings.run_on = run_on.unwrap_or(settings.run_on);
+        settings.model = model.unwrap_or(settings.model);
     });
-    if enabled.is_some() || run_on.is_some() {
+    if reload {
         let _ = dictation.jobs.send(Job::Refresh);
     }
 }
 
 #[tauri::command]
-pub fn download_dictation_model(dictation: Handle<'_>, gpu: bool) {
-    dictation.download(gpu);
+pub fn download_dictation_model(dictation: Handle<'_>, model: Model, gpu: bool) {
+    dictation.download(model, gpu);
 }
 
 #[tauri::command]
@@ -824,11 +869,22 @@ mod tests {
     }
 
     #[test]
+    fn older_settings_keep_working() {
+        let old: Settings = serde_json::from_str(r#"{"enabled":true,"key":163,"hold":false,"runOn":"gpu"}"#).unwrap();
+        assert!(old.model == Model::Parakeet && !old.hold && old.run_on == RunOn::Gpu);
+        let new: Settings = serde_json::from_str(r#"{"model":"cohereNano"}"#).unwrap();
+        assert!(new.model == Model::CohereNano);
+        assert!(serde_json::to_string(&new).unwrap().contains(r#""model":"cohereNano""#));
+    }
+
+    #[test]
     fn the_graphics_card_is_only_used_when_everything_is_there() {
-        assert_eq!(wanted_device(RunOn::Auto, true, true), Device::Gpu);
-        assert_eq!(wanted_device(RunOn::Auto, true, false), Device::Cpu);
-        assert_eq!(wanted_device(RunOn::Gpu, false, true), Device::Cpu);
-        assert_eq!(wanted_device(RunOn::Cpu, true, true), Device::Cpu);
+        assert_eq!(wanted_device(RunOn::Auto, true, true, true), Device::Gpu);
+        assert_eq!(wanted_device(RunOn::Auto, true, false, true), Device::Cpu);
+        assert_eq!(wanted_device(RunOn::Gpu, false, true, true), Device::Cpu);
+        assert_eq!(wanted_device(RunOn::Cpu, true, true, true), Device::Cpu);
+        assert_eq!(wanted_device(RunOn::Auto, true, true, false), Device::Cpu);
+        assert_eq!(wanted_device(RunOn::Gpu, true, true, false), Device::Gpu);
     }
 
     #[test]

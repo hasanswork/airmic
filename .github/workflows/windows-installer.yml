@@ -23,7 +23,7 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          "version=1.2.3" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "version=1.3.0" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: tauri-app/package.json
@@ -144,4 +144,11 @@ jobs:
           foreach ($line in $say) { if (-not (Select-String -Path cpu.txt -SimpleMatch $line -Quiet)) { throw "wrong text for: $line" } }
           & $exe --gpu m m/a.wav m/b.wav m/a.wav | Tee-Object gpu.txt
           if ($LASTEXITCODE -ne 0) { Write-Output "::warning::DirectML did not run on this machine" }
+          foreach ($model in "--nano", "--large") {
+            & $exe --get $model m m/a.wav m/b.wav m/a.wav | Tee-Object cohere.txt
+            if ($LASTEXITCODE -ne 0) { throw "$model failed" }
+            foreach ($line in $say) { if (-not (Select-String -Path cohere.txt -SimpleMatch $line -Quiet)) { throw "$model wrote the wrong text for: $line" } }
+          }
+          & $exe --gpu --nano m m/a.wav m/b.wav
+          if ($LASTEXITCODE -ne 0) { Write-Output "::warning::DirectML did not run Nano on this machine" }
           exit 0

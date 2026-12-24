@@ -42,7 +42,7 @@ fn main() {
 
     const TEXT: &str = "Colour, 48 % done: “naïve” café. ";
     let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
-    println!("graphics card: {:?}", win::gpu_name());
+    println!("graphics card: {:?}", win::gpu());
     let (tx, rx) = std::sync::mpsc::channel();
     win::watch_keys(tx);
     win::set_key(VK_RCONTROL as u32);

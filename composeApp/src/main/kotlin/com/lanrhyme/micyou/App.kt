@@ -38,6 +38,7 @@ import com.lanrhyme.micyou.theme.AppTheme
 import com.lanrhyme.micyou.theme.ThemeMode
 import com.lanrhyme.micyou.ui.dialog.PermissionDialog
 import com.lanrhyme.micyou.ui.AirMicHome
+import com.lanrhyme.micyou.ui.AirMicTheme
 import com.lanrhyme.micyou.update.UpdateInfo
 import com.lanrhyme.micyou.util.currentTimeSeconds
 import com.lanrhyme.micyou.util.formatBytes
@@ -83,26 +84,28 @@ fun App(
             paletteStyle = uiState.paletteStyle,
             useExpressiveShapes = uiState.useExpressiveShapes
         ) {
-            AirMicHome(finalViewModel)
+            AirMicTheme {
+                AirMicHome(finalViewModel)
 
-            // Permission Dialog (Android)
-            if (showPermissionDialog && currentPermissions.isNotEmpty()) {
-                PermissionDialog(
-                    activity = activity,
-                    permissions = currentPermissions,
-                    onDismiss = onPermissionDialogDismiss,
-                    onRequestPermissions = onRequestPermissions
-                )
-            }
+                // Permission Dialog (Android)
+                if (showPermissionDialog && currentPermissions.isNotEmpty()) {
+                    PermissionDialog(
+                        activity = activity,
+                        permissions = currentPermissions,
+                        onDismiss = onPermissionDialogDismiss,
+                        onRequestPermissions = onRequestPermissions
+                    )
+                }
 
-            // Connection Error Dialog
-            val errorDetailsValue = uiState.errorDetails
-            if (uiState.showErrorDialog && errorDetailsValue != null) {
-                ConnectionErrorDialog(
-                    errorDetails = errorDetailsValue,
-                    onDismiss = { finalViewModel.dismissErrorDialog() },
-                    onRetry = { finalViewModel.retryAfterError() }
-                )
+                // Connection Error Dialog
+                val errorDetailsValue = uiState.errorDetails
+                if (uiState.showErrorDialog && errorDetailsValue != null) {
+                    ConnectionErrorDialog(
+                        errorDetails = errorDetailsValue,
+                        onDismiss = { finalViewModel.dismissErrorDialog() },
+                        onRetry = { finalViewModel.retryAfterError() }
+                    )
+                }
             }
         }
     }

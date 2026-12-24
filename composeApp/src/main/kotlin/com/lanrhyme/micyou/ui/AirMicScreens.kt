@@ -16,11 +16,7 @@ package com.lanrhyme.micyou.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,13 +33,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Headset
@@ -53,7 +53,6 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -78,12 +77,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -97,9 +97,6 @@ import com.lanrhyme.micyou.util.Logger
 import com.lanrhyme.micyou.util.copyToClipboard
 import com.lanrhyme.micyou.util.getAppVersion
 import java.io.File
-
-private val LiveGreen = Color(0xFF10B981)
-private val WaitAmber = Color(0xFFF59E0B)
 
 private enum class Phase { Off, Searching, Retrying, Live }
 
@@ -135,206 +132,185 @@ fun AirMicHome(viewModel: MainViewModel) {
     }
 
     val phase = phaseOf(state)
+    val c = LocalAirMicColors.current
     val tone by animateColorAsState(
         when (phase) {
-            Phase.Off -> MaterialTheme.colorScheme.onSurfaceVariant
-            Phase.Live -> LiveGreen
-            else -> WaitAmber
+            Phase.Off -> c.dim
+            Phase.Live -> c.green
+            else -> c.amber
         },
         label = "tone"
     )
+    val pcName = currentPc?.label ?: state.ipAddress
+    val pcOnline = phase == Phase.Live ||
+        state.discoveredDevices.any { it.hostAddress == state.ipAddress && it.port.toString() == state.port }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = c.bg
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .padding(horizontal = 18.dp)
         ) {
             // Top bar
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 10.dp)
+            ) {
                 Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(c.blue),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        Icons.Rounded.Mic,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(20.dp)
-                    )
+                    Icon(Icons.Rounded.Mic, contentDescription = null, tint = Color.White, modifier = Modifier.size(19.dp))
                 }
                 Spacer(Modifier.width(10.dp))
-                Text("AirMic", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                Text("AirMic", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = c.text)
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = { showSettings = true }) {
-                    Icon(
-                        Icons.Rounded.Settings,
-                        contentDescription = "Settings",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Icon(Icons.Rounded.Settings, contentDescription = "Settings", tint = c.dim)
                 }
             }
 
-            // Status and the one main button
+            // Status
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(tone))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    when (phase) {
+                        Phase.Off -> "Off"
+                        Phase.Searching -> "Connecting"
+                        Phase.Retrying -> "Trying again"
+                        Phase.Live -> "Live"
+                    },
+                    color = tone,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                when (phase) {
+                    Phase.Off -> "Tap to connect"
+                    Phase.Searching, Phase.Retrying -> "Looking for your PC"
+                    Phase.Live -> if (state.isMuted) "Connected, muted" else "You are live"
+                },
+                fontSize = 24.sp,
+                lineHeight = 29.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.5).sp,
+                color = c.text
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                when (phase) {
+                    Phase.Off -> "Sends this phone's microphone to your PC."
+                    Phase.Searching -> "Trying $pcName on this Wi-Fi."
+                    Phase.Retrying -> "No answer from $pcName yet. Press Start in AirMic on the PC."
+                    Phase.Live -> if (state.isMuted) "Nothing is being sent to $pcName." else "Your voice is going to $pcName."
+                },
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                color = c.dim
+            )
+
+            // The well: the one big thing to press, with the level under it
             Column(
                 modifier = Modifier
+                    .padding(top = 16.dp, bottom = 12.dp)
                     .weight(1f)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(c.well),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+                verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically)
             ) {
-                StatusPill(phase = phase, tone = tone)
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    text = when (phase) {
-                        Phase.Off -> "AirMic is off"
-                        Phase.Searching -> "Connecting to your PC"
-                        Phase.Retrying -> "Looking for your PC"
-                        Phase.Live -> if (state.isMuted) "Connected, muted" else "You're live"
-                    },
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = when (phase) {
-                        Phase.Off -> "Tap Start. AirMic finds the PC and stays connected."
-                        Phase.Searching -> "Trying ${state.ipAddress}"
-                        Phase.Retrying -> "No answer yet. AirMic keeps trying; make sure AirMic is started on the PC."
-                        Phase.Live -> if (state.isMuted) "Nothing is being sent to the PC." else "Your voice is going to the PC."
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 12.dp)
-                )
-                Spacer(Modifier.height(28.dp))
                 PowerButton(
                     phase = phase,
-                    tone = tone,
                     onClick = { if (phase == Phase.Off) viewModel.startStream() else viewModel.stopStream() }
                 )
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    text = if (phase == Phase.Off) "START" else "STOP",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(24.dp))
-                LevelMeter(level = if (phase == Phase.Live && !state.isMuted) level else 0f, active = phase == Phase.Live)
+                LevelMeter(level = if (phase == Phase.Live && !state.isMuted) level else 0f)
             }
 
             // Which PC
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .clickable(role = Role.Button) { showPcDialog = true }
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .key(c)
+                    .clickable(role = Role.Button, onClickLabel = "Change the PC") { showPcDialog = true }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Rounded.Computer, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.width(12.dp))
+                Icon(Icons.Rounded.Computer, contentDescription = null, tint = c.dim, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        if (currentPc != null) "${state.ipAddress} : ${state.port}" else "PC",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
                         currentPc?.label ?: "${state.ipAddress} : ${state.port}",
-                        style = MaterialTheme.typography.bodyLarge,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
+                        color = c.text,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(if (pcOnline) c.green else c.dim))
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (pcOnline) "On this Wi-Fi" else "Not seen on this Wi-Fi", fontSize = 13.sp, color = c.dim)
+                    }
                 }
-                Text("Change", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = c.dim, modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.height(10.dp))
 
-            // Controls
+            // Keys
             val usesHeadset = state.androidAudioSourceName == AndroidAudioSource.BluetoothHeadset.name
             val canSwitchMic = state.streamState != StreamState.Connecting
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.fillMaxWidth().key(c).padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    "MICROPHONE",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 4.dp)
-                )
+                Text("Microphone", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.dim)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(c.side)
+                        .padding(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    SegmentButton(
-                        label = "Music",
-                        icon = Icons.Rounded.MusicNote,
-                        selected = !usesHeadset,
-                        enabled = canSwitchMic,
-                        modifier = Modifier.weight(1f),
-                        onClick = { viewModel.usePhoneMic() }
-                    )
-                    SegmentButton(
-                        label = "Headphone",
-                        icon = Icons.Rounded.Headset,
-                        selected = usesHeadset,
-                        enabled = canSwitchMic,
-                        modifier = Modifier.weight(1f),
-                        onClick = { viewModel.useHeadsetMic() }
-                    )
+                    SegmentButton("Music", Icons.Rounded.MusicNote, !usesHeadset, canSwitchMic, Modifier.weight(1f)) {
+                        viewModel.usePhoneMic()
+                    }
+                    SegmentButton("Headphone", Icons.Rounded.Headset, usesHeadset, canSwitchMic, Modifier.weight(1f)) {
+                        viewModel.useHeadsetMic()
+                    }
                 }
-                Text(
-                    if (usesHeadset) "Headset microphone. Sound in the headset drops to call quality."
-                    else "Phone microphone. Headphones keep full music quality.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp)
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+            ) {
+                ToggleKey(
+                    label = "PC sound",
+                    value = if (state.pcSoundEnabled) "On" else "Off",
+                    icon = Icons.AutoMirrored.Rounded.VolumeUp,
+                    on = state.pcSoundEnabled,
+                    onColor = c.blueText,
+                    modifier = Modifier.weight(1f),
+                    onClick = { viewModel.togglePcSound() }
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    ToggleTile(
-                        label = "PC sound",
-                        value = if (state.pcSoundEnabled) "On" else "Off",
-                        icon = Icons.Rounded.Speaker,
-                        active = state.pcSoundEnabled,
-                        activeColor = LiveGreen,
-                        modifier = Modifier.weight(1f),
-                        onClick = { viewModel.togglePcSound() }
-                    )
-                    ToggleTile(
-                        label = "Mute",
-                        value = if (state.isMuted) "Muted" else "Mic on",
-                        icon = if (state.isMuted) Icons.Rounded.MicOff else Icons.Rounded.Mic,
-                        active = state.isMuted,
-                        activeColor = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.weight(1f),
-                        onClick = { viewModel.toggleMute() }
-                    )
-                }
+                ToggleKey(
+                    label = "Mute",
+                    value = if (state.isMuted) "Muted" else "Mic on",
+                    icon = if (state.isMuted) Icons.Rounded.MicOff else Icons.Rounded.Mic,
+                    on = state.isMuted,
+                    onColor = c.red,
+                    modifier = Modifier.weight(1f),
+                    onClick = { viewModel.toggleMute() }
+                )
             }
         }
     }
@@ -344,81 +320,49 @@ fun AirMicHome(viewModel: MainViewModel) {
     }
 }
 
-@Composable
-private fun StatusPill(phase: Phase, tone: Color) {
-    val pulse = rememberInfiniteTransition(label = "pulse")
-    val dotAlpha by pulse.animateFloat(
-        initialValue = 1f,
-        targetValue = if (phase == Phase.Off) 1f else 0.35f,
-        animationSpec = infiniteRepeatable(tween(800), RepeatMode.Reverse),
-        label = "dot"
-    )
-    Row(
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(tone.copy(alpha = 0.14f))
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            Modifier
-                .size(8.dp)
-                .alpha(dotAlpha)
-                .clip(CircleShape)
-                .background(tone)
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = when (phase) {
-                Phase.Off -> "OFF"
-                Phase.Searching -> "CONNECTING"
-                Phase.Retrying -> "RETRYING"
-                Phase.Live -> "LIVE"
-            },
-            color = tone,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.2.sp
-        )
-    }
+/** A raised graphite key. */
+private fun Modifier.key(c: AirMicColors, radius: Int = 14): Modifier {
+    val shape = RoundedCornerShape(radius.dp)
+    return this
+        .clip(shape)
+        .background(Brush.verticalGradient(listOf(c.keyTop, c.key)))
+        .border(1.dp, c.edge, shape)
 }
 
 @Composable
-private fun PowerButton(phase: Phase, tone: Color, onClick: () -> Unit) {
+private fun PowerButton(phase: Phase, onClick: () -> Unit) {
+    val c = LocalAirMicColors.current
     val on = phase != Phase.Off
-    val fill by animateColorAsState(
-        if (on) tone.copy(alpha = 0.14f) else MaterialTheme.colorScheme.primary,
-        label = "fill"
-    )
-    val content = if (on) tone else MaterialTheme.colorScheme.onPrimary
-    Box(
-        modifier = Modifier
-            .size(148.dp)
-            .clip(CircleShape)
-            .background(fill)
-            .then(if (on) Modifier.border(3.dp, tone, CircleShape) else Modifier)
-            .clickable(role = Role.Button, onClickLabel = if (on) "Stop" else "Start", onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        if (phase == Phase.Searching) {
+    val content = if (on) c.text else Color.White
+    Box(contentAlignment = Alignment.Center) {
+        Column(
+            modifier = Modifier
+                .size(128.dp)
+                .clip(CircleShape)
+                .background(if (on) Brush.verticalGradient(listOf(c.keyTop, c.key)) else SolidColor(c.blue))
+                .border(1.dp, if (on) c.edge else Color.White.copy(alpha = 0.18f), CircleShape)
+                .clickable(role = Role.Button, onClick = onClick),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
+        ) {
+            Icon(Icons.Rounded.PowerSettingsNew, contentDescription = null, tint = content, modifier = Modifier.size(42.dp))
+            Text(if (on) "Stop" else "Start", color = content, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        }
+        if (phase == Phase.Searching || phase == Phase.Retrying) {
             CircularProgressIndicator(
-                modifier = Modifier.size(132.dp),
-                color = tone.copy(alpha = 0.6f),
+                modifier = Modifier.size(140.dp),
+                color = c.amber,
+                trackColor = Color.Transparent,
                 strokeWidth = 2.dp
             )
         }
-        Icon(
-            Icons.Rounded.PowerSettingsNew,
-            contentDescription = if (on) "Stop" else "Start",
-            tint = content,
-            modifier = Modifier.size(56.dp)
-        )
     }
 }
 
 @Composable
-private fun LevelMeter(level: Float, active: Boolean) {
-    val bars = 24
+private fun LevelMeter(level: Float) {
+    val c = LocalAirMicColors.current
+    val bars = 30
     // Speech sits low on a linear scale; lift it so normal talking fills most of the meter.
     val shown by animateFloatAsState(
         targetValue = kotlin.math.sqrt(level.coerceIn(0f, 1f)).coerceIn(0f, 1f),
@@ -426,15 +370,20 @@ private fun LevelMeter(level: Float, active: Boolean) {
         label = "level"
     )
     val lit = (shown * bars * 1.6f).toInt().coerceIn(0, bars)
-    val idle = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (active) 0.22f else 0.1f)
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
+    Row(
+        modifier = Modifier.height(26.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        verticalAlignment = Alignment.Bottom
+    ) {
         repeat(bars) { i ->
+            val on = i < lit
+            val tall = 6 + (kotlin.math.abs(kotlin.math.sin(i * 1.7)) * 20).toInt()
             Box(
                 Modifier
-                    .width(6.dp)
-                    .height(if (i < lit) 24.dp else 8.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(if (i < lit) LiveGreen else idle)
+                    .width(5.dp)
+                    .height(if (on) tall.dp else 4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(if (on) c.green else c.dim.copy(alpha = 0.32f))
             )
         }
     }
@@ -449,52 +398,48 @@ private fun SegmentButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val bg = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
-    val fg = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+    val c = LocalAirMicColors.current
+    val fg = if (selected) Color.White else c.dim
     Row(
         modifier = modifier
-            .height(48.dp)
-            .clip(CircleShape)
-            .background(bg)
+            .height(44.dp)
             .alpha(if (enabled) 1f else 0.5f)
-            .clickable(enabled = enabled, role = Role.RadioButton, onClick = onClick),
+            .clip(RoundedCornerShape(9.dp))
+            .background(if (selected) c.blue else Color.Transparent)
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(7.dp))
         Text(label, color = fg, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
     }
 }
 
 @Composable
-private fun ToggleTile(
+private fun ToggleKey(
     label: String,
     value: String,
     icon: ImageVector,
-    active: Boolean,
-    activeColor: Color,
+    on: Boolean,
+    onColor: Color,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val bg by animateColorAsState(
-        if (active) activeColor.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceContainerHighest,
-        label = "tile"
-    )
-    val fg = if (active) activeColor else MaterialTheme.colorScheme.onSurfaceVariant
-    Row(
+    val c = LocalAirMicColors.current
+    val fg = if (on) onColor else c.text
+    Column(
         modifier = modifier
-            .height(60.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(bg)
-            .clickable(role = Role.Switch, onClick = onClick)
+            .height(70.dp)
+            .key(c)
+            .toggleable(value = on, role = Role.Switch, onValueChange = { onClick() })
             .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
     ) {
-        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.width(10.dp))
-        Column {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.dim)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
             Text(value, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = fg)
         }
     }
@@ -667,7 +612,7 @@ private fun PcRow(
             Modifier
                 .size(8.dp)
                 .clip(CircleShape)
-                .background(if (online) LiveGreen else MaterialTheme.colorScheme.outlineVariant)
+                .background(if (online) LocalAirMicColors.current.green else MaterialTheme.colorScheme.outlineVariant)
         )
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
@@ -680,7 +625,7 @@ private fun PcRow(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        if (selected) Icon(Icons.Rounded.Check, contentDescription = "In use", tint = LiveGreen)
+        if (selected) Icon(Icons.Rounded.Check, contentDescription = "In use", tint = LocalAirMicColors.current.green)
         if (onEdit != null) {
             IconButton(onClick = onEdit) {
                 Icon(Icons.Rounded.Edit, contentDescription = "Rename or remove $title")
@@ -709,7 +654,7 @@ private fun AirMicSettings(state: AppUiState, viewModel: MainViewModel, onClose:
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
                 }
                 Spacer(Modifier.width(4.dp))
-                Text("Settings", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Settings", fontSize = 22.sp, fontWeight = FontWeight.Bold)
             }
 
             SettingsCard {
@@ -760,7 +705,7 @@ private fun AirMicSettings(state: AppUiState, viewModel: MainViewModel, onClose:
             SettingsCard {
                 Text("AirMic ${getAppVersion()}", fontWeight = FontWeight.SemiBold)
                 Text(
-                    "A private build based on MicYou by LanRhyme and contributors, " +
+                    "Based on MicYou by LanRhyme and contributors, " +
                         "used under the GNU General Public License v3.0.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -773,7 +718,7 @@ private fun AirMicSettings(state: AppUiState, viewModel: MainViewModel, onClose:
 @Composable
 private fun SettingsCard(content: @Composable () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth()
     ) {

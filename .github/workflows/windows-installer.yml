@@ -58,6 +58,33 @@ jobs:
           name: windows-installer
           path: out/*.exe
           if-no-files-found: error
+      - name: Install and open it
+        shell: pwsh
+        run: |
+          Start-Process (Get-ChildItem out/*.exe) -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          $dir = "$env:ProgramFiles/MicYou"
+          Get-ChildItem $dir | Format-Table Name, Length
+          $m = "$env:LOCALAPPDATA/com.lanrhyme.micyou/speech-model-v2"
+          New-Item -ItemType Directory -Force $m | Out-Null
+          $base = "https://huggingface.co/istupakov/parakeet-tdt-0.6b-v2-onnx/resolve/13288b36e8b7a7e90d46f10cae60d9c5ec7b1d45"
+          foreach ($f in "vocab.txt","nemo128.onnx","decoder_joint-model.int8.onnx","encoder-model.int8.onnx") { curl.exe -sSfL --retry 3 -o "$m/$f" "$base/$f" }
+          $app = Start-Process "$dir/micyou.exe" -PassThru
+          Start-Sleep 25
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$PWD/screen.png")
+          $log = Get-ChildItem $env:APPDATA, $env:LOCALAPPDATA -Recurse -Filter *.log -ErrorAction SilentlyContinue | Where-Object { Select-String -Path $_ -SimpleMatch "[Dictation]" -Quiet }
+          $log | ForEach-Object { Get-Content $_ | Select-Object -Last 40 }
+          if ($app.HasExited) { throw "AirMic closed by itself" }
+          if (-not ($log | Select-String -SimpleMatch "model ready on Cpu")) { throw "the speech model did not load in the app" }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screen
+          path: screen.png
+          if-no-files-found: ignore
 
   # Runs the speech model on Windows, on the processor and through DirectML.
   speech:

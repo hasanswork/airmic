@@ -214,7 +214,11 @@ pub fn gpu_name() -> Option<String> {
         let mut adapter: *mut IDXGIAdapter1 = std::ptr::null_mut();
         while (*factory).EnumAdapters1(index, &mut adapter) >= 0 {
             let mut desc: DXGI_ADAPTER_DESC1 = zeroed();
-            if (*adapter).GetDesc1(&mut desc) >= 0 && desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE == 0 {
+            let known = (*adapter).GetDesc1(&mut desc) >= 0;
+            // Windows' own software renderer does not always say that it is one.
+            let software = desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE != 0
+                || (desc.VendorId == 0x1414 && desc.DeviceId == 0x8C);
+            if known && !software {
                 let end = desc.Description.iter().position(|c| *c == 0).unwrap_or(desc.Description.len());
                 let name = String::from_utf16_lossy(&desc.Description[..end]).trim().to_string();
                 if best.as_ref().is_none_or(|(memory, _)| desc.DedicatedVideoMemory > *memory) {

@@ -4,6 +4,36 @@
 #[cfg(not(windows))]
 fn main() {}
 
+/// Catches typed characters and hides them from Windows, as Airscale does.
+#[cfg(windows)]
+mod catcher {
+    use std::sync::Mutex;
+    use winapi::shared::minwindef::{LPARAM, LRESULT, WPARAM};
+    use winapi::um::winuser::*;
+
+    pub static CAUGHT: Mutex<Vec<u16>> = Mutex::new(Vec::new());
+
+    unsafe extern "system" fn hook(code: i32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+        let info = &*(lp as *const KBDLLHOOKSTRUCT);
+        if code == HC_ACTION && info.vkCode == VK_PACKET as u32 && info.flags & LLKHF_INJECTED != 0 {
+            if wp as u32 == WM_KEYDOWN || wp as u32 == WM_SYSKEYDOWN {
+                CAUGHT.lock().unwrap().push(info.scanCode as u16);
+            }
+            return 1;
+        }
+        CallNextHookEx(std::ptr::null_mut(), code, wp, lp)
+    }
+
+    pub fn start() {
+        std::thread::spawn(|| unsafe {
+            assert!(!SetWindowsHookExW(WH_KEYBOARD_LL, Some(hook), std::ptr::null_mut(), 0).is_null());
+            let mut message: MSG = std::mem::zeroed();
+            while GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) > 0 {}
+        });
+        std::thread::sleep(std::time::Duration::from_millis(300));
+    }
+}
+
 #[cfg(windows)]
 fn main() {
     use micyou_speech::win::{self, KeyEvent};
@@ -56,5 +86,22 @@ fn main() {
         assert_eq!(events, [KeyEvent::Down, KeyEvent::Up]);
         assert_eq!(String::from_utf16_lossy(&buffer[..n]), TEXT);
         DestroyWindow(field);
+
+        // A program that catches every character: nothing may be lost, and it
+        // is no failure. A key that Windows believes is still down is let go.
+        catcher::start();
+        let mut one: INPUT = std::mem::zeroed();
+        one.type_ = INPUT_KEYBOARD;
+        *one.u.ki_mut() = KEYBDINPUT { wVk: 0, wScan: 0x41, dwFlags: KEYEVENTF_UNICODE, time: 0, dwExtraInfo: 0 };
+        let sent = SendInput(1, &mut one, std::mem::size_of::<INPUT>() as i32);
+        println!("caught character: SendInput says {sent}, {}", std::io::Error::last_os_error());
+        catcher::CAUGHT.lock().unwrap().clear();
+        keybd_event(VK_RSHIFT as u8, 0, 0, 0);
+        let long = TEXT.repeat(6);
+        win::type_text(&long).expect("typing into a catching program");
+        std::thread::sleep(Duration::from_millis(200));
+        assert_eq!(String::from_utf16_lossy(&catcher::CAUGHT.lock().unwrap()), long);
+        assert!(GetAsyncKeyState(VK_RSHIFT) >= 0);
+        println!("caught by the other program: all {} characters", long.chars().count());
     }
 }

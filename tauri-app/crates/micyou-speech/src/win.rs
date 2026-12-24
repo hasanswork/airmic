@@ -7,6 +7,8 @@ use std::sync::mpsc::Sender;
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 use winapi::shared::minwindef::{LPARAM, LRESULT, WPARAM};
+use winapi::shared::winerror::ERROR_ACCESS_DENIED;
+use winapi::um::errhandlingapi::{GetLastError, SetLastError};
 use winapi::um::winuser::*;
 
 /// Marks the keystrokes this app sends, so the key watcher skips them.
@@ -162,35 +164,65 @@ fn unicode_input(unit: u16, up: bool) -> INPUT {
     }
 }
 
-/// Type `text` into whatever has the cursor.
-pub fn type_text(text: &str) -> Result<(), String> {
-    // A held Ctrl, Alt or Win would turn the text into shortcuts.
+const MODIFIERS: [i32; 8] =
+    [VK_LCONTROL, VK_RCONTROL, VK_LMENU, VK_RMENU, VK_LSHIFT, VK_RSHIFT, VK_LWIN, VK_RWIN];
+
+/// A held Ctrl, Alt or Win would turn the text into shortcuts. Wait for them
+/// to come up, then let go of any that Windows still believes is down.
+fn free_modifiers() {
     let started = Instant::now();
-    // SAFETY: reads key states only.
-    while [VK_CONTROL, VK_MENU, VK_SHIFT, VK_LWIN, VK_RWIN]
-        .iter()
-        .any(|key| unsafe { GetAsyncKeyState(*key) } < 0)
-    {
-        if started.elapsed() > Duration::from_secs(5) {
-            return Err("a key was still held down".into());
+    loop {
+        // SAFETY: reads key states only.
+        let held: Vec<i32> =
+            MODIFIERS.into_iter().filter(|key| unsafe { GetAsyncKeyState(*key) } < 0).collect();
+        if held.is_empty() {
+            return;
+        }
+        if started.elapsed() > Duration::from_millis(1500) {
+            log::warn!("[Dictation] keys still down before typing, letting go: {held:x?}");
+            for key in held {
+                let extended = matches!(key, VK_RCONTROL | VK_RMENU | VK_LWIN | VK_RWIN);
+                let flags = KEYEVENTF_KEYUP | if extended { KEYEVENTF_EXTENDEDKEY } else { 0 };
+                // SAFETY: plain values.
+                unsafe { keybd_event(key as u8, 0, flags, OWN_INPUT) };
+            }
+            return;
         }
         std::thread::sleep(Duration::from_millis(10));
     }
+}
+
+/// Type `text` into whatever has the cursor.
+///
+/// A remote desktop (Airscale) catches every character, sends it to the other
+/// computer and hides it from Windows. Windows then counts it as not typed, so
+/// a low count is no failure. Small portions with a pause between them: such
+/// programs pass on only a limited number of keys at a time.
+pub fn type_text(text: &str) -> Result<(), String> {
+    free_modifiers();
     let units: Vec<u16> = text.encode_utf16().collect();
-    // Small portions: some programs lose keys from one large burst.
-    for part in units.chunks(24) {
+    let mut caught = 0;
+    for part in units.chunks(8) {
         let mut inputs: Vec<INPUT> = part
             .iter()
             .flat_map(|unit| [unicode_input(*unit, false), unicode_input(*unit, true)])
             .collect();
         // SAFETY: the pointer and count describe the vector above.
-        let sent = unsafe {
-            SendInput(inputs.len() as u32, inputs.as_mut_ptr(), size_of::<INPUT>() as i32)
+        let (sent, error) = unsafe {
+            SetLastError(0);
+            let sent = SendInput(inputs.len() as u32, inputs.as_mut_ptr(), size_of::<INPUT>() as i32);
+            (sent as usize, GetLastError())
         };
-        if sent as usize != inputs.len() {
-            return Err(format!("Windows refused the typing: {}", std::io::Error::last_os_error()));
+        if sent < inputs.len() {
+            if error == ERROR_ACCESS_DENIED {
+                return Err("Windows refused the typing (access denied)".into());
+            }
+            caught += inputs.len() - sent;
         }
-        std::thread::sleep(Duration::from_millis(4));
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    if caught > 0 {
+        log::info!("[Dictation] another program took {caught} of {} key events", units.len() * 2);
     }
     Ok(())
 }

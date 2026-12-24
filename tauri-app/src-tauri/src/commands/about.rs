@@ -23,7 +23,7 @@ use tauri_plugin_opener::OpenerExt;
 pub fn get_app_version() -> &'static str {
     // MicYou BT: the internal version stays plain semver so the upstream update
     // check still compares correctly; only the shown version gets the build tag.
-    "1.2"
+    "1.2.1"
 }
 
 /// Consumes the marker written by the Inno Setup installer. The desktop app
@@ -55,8 +55,12 @@ pub async fn get_sponsors() -> Result<String, String> {
     micyou_core::about::get_sponsors().await
 }
 
+pub const LOG_NAME: &str = "airmic";
+/// Enough for a day; a longer text is hard to paste.
+const COPIED_LINES: usize = 400;
+
 fn log_file(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(app.path().app_log_dir().map_err(|e| e.to_string())?.join("micyou.log"))
+    Ok(app.path().app_log_dir().map_err(|e| e.to_string())?.join(format!("{LOG_NAME}.log")))
 }
 
 #[tauri::command]
@@ -87,7 +91,10 @@ pub fn get_log_content(app: AppHandle) -> Result<String, String> {
     if !log_file.exists() {
         return Ok(String::new());
     }
-    std::fs::read_to_string(&log_file).map_err(|e| e.to_string())
+    let text = std::fs::read(&log_file).map_err(|e| e.to_string())?;
+    let text = String::from_utf8_lossy(&text);
+    let lines: Vec<&str> = text.lines().collect();
+    Ok(lines[lines.len().saturating_sub(COPIED_LINES)..].join("\n"))
 }
 
 #[tauri::command]

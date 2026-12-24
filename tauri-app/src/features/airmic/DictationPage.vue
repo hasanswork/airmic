@@ -86,7 +86,7 @@ const last = computed(() => {
           {{ $t(view.hold ? 'airmic.dict.hold' : 'airmic.dict.press') }} <kbd>{{ view.keyName }}</kbd>
           {{ $t(view.hold ? 'airmic.dict.andSpeak' : 'airmic.dict.startStop') }}
         </div>
-        <div v-if="view.last && !view.notice" class="last"><q>{{ view.last.text }}</q>{{ last }}</div>
+        <div v-if="view.last && (!view.notice || view.notice.code === 'typeFailed')" class="last"><q>{{ view.last.text }}</q>{{ last }}</div>
       </template>
       <div v-else class="ring"><AmIcon name="micoff" /></div>
       <p v-if="view.notice" class="oops" :title="view.notice.detail">{{ $t(`airmic.dict.notice.${view.notice.code}`) }}</p>

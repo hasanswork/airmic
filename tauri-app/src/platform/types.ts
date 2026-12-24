@@ -58,6 +58,25 @@ export interface ModeStatus {
   running: boolean;
 }
 
+// ---- Dictation ----
+
+export type DictationRunOn = 'auto' | 'gpu' | 'cpu';
+
+export interface DictationView {
+  enabled: boolean;
+  keyName: string;
+  hold: boolean;
+  runOn: DictationRunOn;
+  phase: 'none' | 'loading' | 'ready' | 'listening' | 'writing';
+  download: { gpu: boolean; done: number; total: number } | null;
+  onGpu: boolean | null;
+  gpuName: string | null;
+  gpuModel: boolean;
+  last: { text: string; ms: number; gpu: boolean } | null;
+  notice: { code: string; detail: string } | null;
+  capturing: boolean;
+}
+
 // ---- Audio ----
 
 export interface EqualizerConfig {

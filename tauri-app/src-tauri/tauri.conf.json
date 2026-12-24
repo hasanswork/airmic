@@ -16,8 +16,8 @@
     "windows": [
       {
         "title": "AirMic",
-        "width": 800,
-        "height": 600,
+        "width": 860,
+        "height": 580,
         "decorations": false,
         "resizable": false,
         "transparent": true,

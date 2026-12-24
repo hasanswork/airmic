@@ -19,6 +19,7 @@
 use crate::events::{AecStatus, SharedEvents, SpectrumPayload};
 use crate::plugins::PluginHost;
 use crate::server::output::{self, AudioOutputHandle};
+use crate::server::voice_tap::VoiceTap;
 use crate::stats::NetworkStats;
 use crate::transport::jitter_buffer::JitterBuffer;
 use crate::transport::opus;
@@ -50,6 +51,7 @@ pub(super) struct Pipeline {
     pub is_monitoring: Arc<AtomicBool>,
     pub spectrum_streaming_enabled: Arc<AtomicBool>,
     pub stats: Arc<NetworkStats>,
+    pub voice_tap: Arc<VoiceTap>,
     /// Web clients send already-clean browser audio: skip the DSP chain.
     pub bypass_dsp: bool,
 }
@@ -262,6 +264,7 @@ fn run(pipeline: Pipeline) {
         is_monitoring,
         spectrum_streaming_enabled,
         stats,
+        voice_tap,
         bypass_dsp,
     } = pipeline;
 
@@ -409,6 +412,9 @@ fn run(pipeline: Pipeline) {
                 continue;
             }
             let channels = (audio_data.channel_count as usize).max(1);
+            if !stats.is_muted() {
+                voice_tap.push(&pcm_f32, channels);
+            }
 
             let (input_rms, processed_rms) = if bypass_dsp {
                 let level = rms(&pcm_f32);

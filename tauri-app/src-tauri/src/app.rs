@@ -60,7 +60,13 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         handle.path().resource_dir().ok(),
     );
     state.plugins.load_saved_plugins();
+    let dictation = crate::dictation::Dictation::start(
+        &handle,
+        state.voice_tap.clone(),
+        state.network_stats.clone(),
+    );
     app.manage(state);
+    app.manage(dictation);
 
     // Checking plugin updates hits the network, so it runs once in the
     // background instead of delaying startup. The result is cached by
@@ -172,6 +178,11 @@ pub fn run() {
             commands::server::repair_audio,
             commands::server::set_spectrum_streaming,
             commands::server::exit_app,
+            crate::dictation::get_dictation,
+            crate::dictation::set_dictation,
+            crate::dictation::download_dictation_model,
+            crate::dictation::cancel_dictation_download,
+            crate::dictation::capture_dictation_key,
             commands::audio::get_audio_devices,
             commands::audio::update_audio_settings,
             commands::audio::get_audio_settings,

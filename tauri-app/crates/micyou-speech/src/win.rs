@@ -246,6 +246,15 @@ pub unsafe fn show_quietly(hwnd: *mut std::ffi::c_void) {
     );
 }
 
+/// The counterpart of [`show_quietly`]; the window library does not know that
+/// the window is showing, so it cannot hide it.
+///
+/// # Safety
+/// `hwnd` must be a live window handle.
+pub unsafe fn hide(hwnd: *mut std::ffi::c_void) {
+    ShowWindow(hwnd as _, SW_HIDE);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

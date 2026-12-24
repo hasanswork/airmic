@@ -290,6 +290,7 @@ pub async fn start_server(state: &ServerState, request: StartRequest) -> Result<
         is_monitoring: state.is_monitoring.clone(),
         spectrum_streaming_enabled: state.spectrum_streaming_enabled.clone(),
         stats: state.network_stats.clone(),
+        voice_tap: state.voice_tap.clone(),
         bypass_dsp: mode == ConnectionMode::Web,
     });
     state.lifecycle.lock().await.set_audio_thread(audio_thread);

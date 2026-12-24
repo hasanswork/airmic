@@ -16,7 +16,9 @@ vbcable = ["micyou-core/vbcable"]
 web-server = ["micyou-core/web-server"]
 
 [dependencies]
+micyou-audio.workspace = true
 micyou-core.workspace = true
+micyou-speech.workspace = true
 
 tauri = { version = "2", features = [
   "macos-private-api",

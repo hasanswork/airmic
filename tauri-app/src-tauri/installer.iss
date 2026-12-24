@@ -1,6 +1,6 @@
 #define MyAppName "AirMic"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.1"
+  #define MyAppVersion "1.2"
 #endif
 #define MyAppPublisher "LanRhyme"
 #define MyAppURL "https://github.com/MicYou-Dev/MicYou"
@@ -43,6 +43,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "..\target\release\micyou.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "binaries\micyou-cli-x86_64-pc-windows-msvc.exe"; DestDir: "{app}"; DestName: "{#MyCliExeName}"; Flags: ignoreversion
 Source: "binaries\micyou-tui-x86_64-pc-windows-msvc.exe"; DestDir: "{app}"; DestName: "{#MyTuiExeName}"; Flags: ignoreversion
+; Newer than the copy in Windows; the speech model needs it for the graphics card.
+Source: "binaries\DirectML.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "resources\*"; DestDir: "{app}\resources"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [InstallDelete]

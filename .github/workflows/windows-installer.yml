@@ -40,7 +40,12 @@ jobs:
       - name: Build installer
         shell: pwsh
         working-directory: tauri-app
-        run: iscc /DMyAppVersion="${{ steps.version.outputs.version }}" src-tauri/installer.iss
+        run: |
+          # Cargo leaves a link here; the installer needs the file itself.
+          $dll = [IO.File]::ReadAllBytes("$PWD/target/release/DirectML.dll")
+          if ($dll.Length -lt 1MB) { throw "DirectML.dll is missing" }
+          [IO.File]::WriteAllBytes("$PWD/src-tauri/binaries/DirectML.dll", $dll)
+          iscc /DMyAppVersion="${{ steps.version.outputs.version }}" src-tauri/installer.iss
       - name: Collect installer
         shell: pwsh
         run: |
@@ -68,7 +73,10 @@ jobs:
         run: cargo test --release -p micyou-speech
         working-directory: tauri-app
       - name: Build the test program
-        run: cargo build --release -p micyou-speech --example transcribe
+        run: cargo build --release -p micyou-speech --examples
+        working-directory: tauri-app
+      - name: Press the key and type
+        run: target/release/examples/keys.exe
         working-directory: tauri-app
       - name: Speak and transcribe
         shell: pwsh
@@ -86,3 +94,4 @@ jobs:
           foreach ($line in $say) { if (-not (Select-String -Path cpu.txt -SimpleMatch $line -Quiet)) { throw "wrong text for: $line" } }
           & $exe --gpu m m/a.wav m/b.wav m/a.wav | Tee-Object gpu.txt
           if ($LASTEXITCODE -ne 0) { Write-Output "::warning::DirectML did not run on this machine" }
+          exit 0

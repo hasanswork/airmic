@@ -5,6 +5,8 @@ import type {
   BlackHoleResult,
   BlackHoleStatus,
   BlurRect,
+  DictationRunOn,
+  DictationView,
   InstalledTheme,
   MenuNode,
   ModeStatus,
@@ -47,6 +49,13 @@ export interface Commands {
   set_playback: { args: { enabled: boolean }; result: void };
   set_spectrum_streaming: { args: { enabled: boolean }; result: void };
   exit_app: { args: NoArgs; result: void };
+
+  // Dictation
+  get_dictation: { args: NoArgs; result: DictationView };
+  set_dictation: { args: { enabled?: boolean; hold?: boolean; runOn?: DictationRunOn }; result: void };
+  download_dictation_model: { args: { gpu: boolean }; result: void };
+  cancel_dictation_download: { args: NoArgs; result: void };
+  capture_dictation_key: { args: { on: boolean }; result: void };
 
   // Audio devices and DSP
   get_audio_devices: { args: NoArgs; result: string[] };

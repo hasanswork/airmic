@@ -19,6 +19,7 @@
 
 mod app;
 mod commands;
+mod dictation;
 mod events;
 mod host;
 #[cfg(target_os = "linux")]

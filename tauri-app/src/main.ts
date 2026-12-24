@@ -6,6 +6,8 @@ import { i18n } from "./i18n";
 const hash = window.location.hash;
 const loadRoot: () => Promise<{ default: Component }> = hash.startsWith('#/plugin/')
   ? () => import("./features/plugins/components/PluginPanelWindow.vue")
+  : hash === '#/overlay'
+    ? () => import("./features/airmic/DictationOverlay.vue")
   : hash === '#/settings'
     ? () => import("./features/settings/components/SettingsWindow.vue")
     : () => import("./App.vue");

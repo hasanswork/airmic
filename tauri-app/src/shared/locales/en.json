@@ -734,7 +734,7 @@
   },
   "airmic": {
     "settings": "Settings",
-    "minimize": "Minimize",
+    "minimize": "Minimise",
     "close": "Close",
     "start": "Start",
     "stop": "Stop",
@@ -748,19 +748,19 @@
       "starting": "Starting",
       "waiting": "Waiting for phone",
       "live": "Live",
-      "blocked": "Blocked"
+      "blocked": "Virtual mic is blocked"
     },
     "head": {
-      "off": "AirMic is off",
+      "off": "The microphone is off",
       "starting": "Starting…",
       "waiting": "Waiting for your phone",
       "live": "Your phone is the microphone",
-      "blocked": "Virtual mic is blocked"
+      "blocked": "Your voice cannot reach other apps"
     },
     "sub": {
       "off": "Press Start, then open AirMic on your phone.",
       "starting": "Getting the virtual microphone ready.",
-      "waiting": "Open AirMic on your phone. It finds this PC by itself. Manual address: {ip}, port {port}.",
+      "waiting": "Open AirMic on your phone. It finds this PC by itself.",
       "live": "Choose CABLE Output as the microphone in your apps.",
       "muted": "Muted. Nothing is being sent to your apps.",
       "blocked": "Another program is holding the virtual cable. Fix it now restarts Windows audio for a few seconds."
@@ -774,7 +774,7 @@
       "unavailable": "Available once the phone is connected."
     },
     "pcSound": {
-      "label": "PC sound",
+      "label": "PC sound to phone",
       "hint": "Play this PC's sound in the headphones connected to your phone.",
       "sending": "Sending sound from {device}",
       "error": "Error"
@@ -794,10 +794,25 @@
       "onClose": "When the window is closed",
       "onCloseDesc": "Keep AirMic running in the tray, or quit it.",
       "output": "Virtual microphone",
-      "outputDesc": "Where the phone's voice is sent. Apps pick the matching CABLE Output as their microphone."
+      "outputDesc": "Where the phone's voice is sent. Apps pick the matching CABLE Output as their microphone.",
+      "startTitle": "Start",
+      "micTitle": "Virtual microphone",
+      "helpTitle": "Help",
+      "keep": "Keep running",
+      "quit": "Quit",
+      "change": "Change",
+      "done": "Done",
+      "auto": "Automatic (virtual cable)",
+      "pickNote": "Apps pick CABLE Output as their microphone",
+      "physical": "This is not a virtual cable, so other apps cannot hear you",
+      "log": "Log",
+      "logNote": "For finding a fault",
+      "closeTitle": "Keep AirMic running?",
+      "closeNote": "It can stay next to the clock, so the microphone and dictation keep working.",
+      "remember": "Remember this"
     },
     "about": {
-      "version": "Version {version}",
+      "version": "AirMic {version}",
       "tagline": "Your phone or its headset as this PC's microphone, over Wi-Fi.",
       "logsTitle": "Logs",
       "logsDesc": "If something goes wrong, copy the log and send it.",
@@ -806,8 +821,113 @@
       "openFolder": "Open log folder",
       "saveLog": "Save log to file",
       "creditsTitle": "Credits",
-      "credits": "AirMic is a private build based on MicYou by LanRhyme and contributors, used under the GNU General Public License v3.0. The audio engine and network protocol come from MicYou.",
+      "credits": "Based on MicYou by LanRhyme and contributors (GPL-3.0). Speech model: Parakeet TDT 0.6B v2 by NVIDIA (CC BY 4.0), ONNX version by istupakov.",
       "upstream": "MicYou on GitHub"
+    },
+    "nav": {
+      "mic": "Microphone",
+      "dictation": "Dictation",
+      "settings": "Settings",
+      "off": "Off",
+      "starting": "Starting",
+      "waiting": "Waiting",
+      "live": "Live",
+      "blocked": "Blocked"
+    },
+    "address": "This PC: {ip}, port {port}",
+    "connected": "Phone connected over this Wi-Fi",
+    "dict": {
+      "state": {
+        "off": "Off",
+        "none": "Not set up",
+        "download": "Downloading",
+        "loading": "Getting ready",
+        "ready": "Ready",
+        "listening": "Listening",
+        "writing": "Writing",
+        "phone": "Phone not connected",
+        "muted": "Muted"
+      },
+      "nav": {
+        "off": "Off",
+        "none": "Not set up",
+        "download": "Downloading {percent} %",
+        "loading": "Getting ready",
+        "ready": "Ready",
+        "listening": "Listening",
+        "writing": "Writing",
+        "phone": "Needs the phone",
+        "muted": "Muted"
+      },
+      "head": {
+        "off": "Dictation is off",
+        "none": "Turn your voice into text",
+        "download": "Getting the speech model",
+        "loading": "Loading the speech model",
+        "ready": "Hold the key and speak",
+        "readyToggle": "Press the key, then speak",
+        "listening": "Listening…",
+        "writing": "Writing your text",
+        "phone": "Connect your phone first",
+        "muted": "The microphone is muted"
+      },
+      "sub": {
+        "off": "Switch it on below to type with your voice.",
+        "none": "One download of 650 MB puts the speech model on this PC. After that it works without the internet.",
+        "download": "You can keep using the microphone while this finishes.",
+        "loading": "This takes a few seconds after AirMic starts.",
+        "ready": "Let go and the text is typed where your cursor is.",
+        "readyToggle": "Press the key again and the text is typed where your cursor is.",
+        "listening": "Let go of the key when you have finished speaking.",
+        "listeningToggle": "Press the key again when you have finished speaking.",
+        "writing": "This takes about a second.",
+        "phone": "Dictation listens to your phone, so it has to be live first.",
+        "muted": "Switch the microphone on to dictate."
+      },
+      "model": "Parakeet, English (US and UK). Runs on this PC.",
+      "get": "Download the speech model",
+      "cancel": "Cancel",
+      "amount": "{done} MB of {total} MB",
+      "goMic": "Go to Microphone",
+      "hold": "Hold",
+      "andSpeak": "and speak",
+      "press": "Press",
+      "startStop": "to start, press again to stop",
+      "last": "Written in {seconds} s on the {device}",
+      "row": "Dictation",
+      "rowNote": "Types what you say into any app",
+      "key": "Key",
+      "keyHold": "Hold it while you speak",
+      "keyToggle": "Press to start and stop",
+      "keyChange": "Choose another key",
+      "keyPress": "Press a key…",
+      "keyWhich": "Ctrl, Alt, Shift, Caps Lock or F1 to F24",
+      "toggle": "Toggle",
+      "runOn": "Run on",
+      "auto": "Automatic",
+      "gpu": "GPU",
+      "cpu": "CPU",
+      "usingGpu": "Using the GPU: {name}",
+      "usingCpu": "Using the CPU",
+      "gpuNote": "A bit faster, needs a graphics card",
+      "cpuNote": "Works on every PC, a bit slower",
+      "noGpu": "No graphics card found, using the CPU",
+      "gpuAsk": "The GPU needs its own model",
+      "gpuAskNote": "One more download of 1.4 GB",
+      "gpuGet": "Download",
+      "notNow": "Not now",
+      "gpuLoading": "Getting the GPU model",
+      "gpuPercent": "{percent} % of 1.4 GB",
+      "notice": {
+        "muted": "The microphone is muted",
+        "noPhone": "The phone is not connected",
+        "nothingHeard": "No words heard",
+        "gpuFailed": "The GPU did not work, using the CPU",
+        "loadFailed": "The speech model did not start",
+        "failed": "That did not work, please try again",
+        "typeFailed": "Windows did not allow typing here",
+        "downloadFailed": "The download stopped. Try again to continue it"
+      }
     }
   }
 }

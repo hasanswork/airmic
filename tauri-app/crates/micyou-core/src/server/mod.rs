@@ -20,6 +20,7 @@ mod audio_pipeline;
 pub mod lifecycle;
 pub mod output;
 pub mod service;
+pub mod voice_tap;
 
 use crate::events::SharedEvents;
 use crate::host::SharedHost;
@@ -57,6 +58,8 @@ pub struct ServerState {
     pub takeover_lock: SharedTakeoverLock,
     pub active_audio_session: SharedActiveAudioSession,
     pub audio_output: Arc<AudioOutputHandle>,
+    /// The phone's voice, for dictation.
+    pub voice_tap: Arc<voice_tap::VoiceTap>,
     pub plugins: Arc<PluginHost>,
     #[cfg(feature = "web-server")]
     pub web_server: Arc<Mutex<Option<crate::transport::web::WebServer>>>,
@@ -106,6 +109,7 @@ impl ServerState {
             takeover_lock: Arc::new(Mutex::new(())),
             active_audio_session,
             audio_output,
+            voice_tap: Arc::default(),
             plugins,
             #[cfg(feature = "web-server")]
             web_server,

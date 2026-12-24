@@ -1,5 +1,5 @@
 import { emitTo, listen, type UnlistenFn } from '@tauri-apps/api/event';
-import type { AecStatus, AudioMetrics, DeviceInfo, PlaybackStatus, PluginDownloadProgress, SpectrumPayload } from './types';
+import type { AecStatus, AudioMetrics, DeviceInfo, DictationView, PlaybackStatus, PluginDownloadProgress, SpectrumPayload } from './types';
 
 export type { UnlistenFn };
 
@@ -17,6 +17,7 @@ export interface AppEvents {
   'playback-changed': PlaybackStatus;
   /** MicYou BT: the phone uses its headset's microphone (true) or its own. */
   'mic-source-changed': boolean;
+  'dictation-changed': DictationView;
   'web-client-count': number;
   udp_audio_warning: unknown;
   'virtual-audio-install-progress': string;

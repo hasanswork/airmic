@@ -37,6 +37,7 @@ Both files are on the [Releases](https://github.com/hasanswork/airmic/releases/l
 
 - Headset microphone on Android that never falls back to the phone's microphone, with **Headphone** and **Music** buttons on the phone and on the PC.
 - New name, icon and screens on both apps; saved PCs on the phone.
+- Black AMOLED look on the phone, with a landscape layout for a stand and the voice shown on a board of dots.
 - Dictation on Windows (`tauri-app/crates/micyou-speech`, `tauri-app/src-tauri/src/dictation.rs`).
 - Separate Android app ID (`com.lanrhyme.micyou.bt`). No in-app update check on the phone.
 - Own GitHub Actions workflow in place of the upstream ones; builds fetch libraries from Google and Maven Central directly.

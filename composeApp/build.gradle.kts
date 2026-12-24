@@ -48,8 +48,8 @@ android {
         applicationId = "com.lanrhyme.micyou.bt"
         minSdk = (if (androidCompat) libs.versions.compat.android.minSdk.get() else libs.versions.android.minSdk.get()).toInt()
         targetSdk = (if (androidCompat) libs.versions.compat.android.targetSdk.get() else libs.versions.android.targetSdk.get()).toInt()
-        versionCode = project.property("project.version.code").toString().toInt() + 9 // fork revision
-        versionName = "1.2"
+        versionCode = project.property("project.version.code").toString().toInt() + 10 // fork revision
+        versionName = "1.3"
         buildConfigField("String", "AIFADIAN_API_TOKEN", "\"$aifadianApiToken\"")
         buildConfigField("String", "AIFADIAN_USER_ID", "\"$aifadianUserId\"")
 

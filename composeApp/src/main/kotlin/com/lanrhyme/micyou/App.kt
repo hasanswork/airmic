@@ -75,9 +75,9 @@ fun App(
     }
 
     key(languageCode) {
-        // AirMic: one fixed look that follows the phone's light or dark setting.
+        // AirMic: one fixed look, always black.
         AppTheme(
-            themeMode = ThemeMode.System,
+            themeMode = ThemeMode.Dark,
             seedColor = androidx.compose.ui.graphics.Color(0xFF4F6EF7),
             useDynamicColor = false,
             oledPureBlack = false,

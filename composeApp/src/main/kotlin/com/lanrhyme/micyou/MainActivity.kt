@@ -27,6 +27,10 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -40,7 +44,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lanrhyme.micyou.ui.background.BackgroundImagePicker
 import com.lanrhyme.micyou.audio.AudioEngine
 import com.lanrhyme.micyou.service.AudioService
-import com.lanrhyme.micyou.theme.isDarkThemeActive
 import com.lanrhyme.micyou.ui.dialog.getRequiredPermissions
 import com.lanrhyme.micyou.ui.dialog.hasAllRequiredPermissions
 import com.lanrhyme.micyou.util.AppLanguage
@@ -143,7 +146,10 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
         super.onCreate(savedInstanceState)
 
         ContextHelper.init(this)
@@ -171,7 +177,8 @@ class MainActivity : ComponentActivity() {
 
         BackgroundImagePicker.register(this)
         requestBatteryExemptionOnce()
-        val shouldQuickStart = intent?.action == ACTION_QUICK_START
+        // Only at the real start: turning the phone builds the screen again with the same request.
+        val shouldQuickStart = savedInstanceState == null && intent?.action == ACTION_QUICK_START
 
         // Initialize permission state
         currentPermissionsState.value = getRequiredPermissions(this)
@@ -210,7 +217,6 @@ class MainActivity : ComponentActivity() {
 
             val keepScreenOn by remember { derivedStateOf { uiState.keepScreenOn } }
             val streamState by remember { derivedStateOf { uiState.streamState } }
-            val themeMode by remember { derivedStateOf { uiState.themeMode } }
 
             LaunchedEffect(shouldQuickStart) {
                 if (shouldQuickStart && uiState.streamState == StreamState.Idle) {
@@ -236,28 +242,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            val isDark = isDarkThemeActive(themeMode)
-
-            DisposableEffect(isDark) {
-                this@MainActivity.enableEdgeToEdge(
-                    statusBarStyle = if (isDark) {
-                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-                    } else {
-                        SystemBarStyle.light(
-                            android.graphics.Color.TRANSPARENT,
-                            android.graphics.Color.TRANSPARENT
-                        )
-                    },
-                    navigationBarStyle = if (isDark) {
-                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-                    } else {
-                        SystemBarStyle.light(
-                            android.graphics.Color.TRANSPARENT,
-                            android.graphics.Color.TRANSPARENT
-                        )
-                    }
-                )
-                onDispose {}
+            // On its side (on a stand) the whole screen belongs to AirMic; swipe from an edge for the bars.
+            val sideways = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+            LaunchedEffect(sideways) {
+                val bars = WindowCompat.getInsetsController(window, window.decorView)
+                bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                if (sideways) bars.hide(WindowInsetsCompat.Type.systemBars())
+                else bars.show(WindowInsetsCompat.Type.systemBars())
             }
 
             DisposableEffect(keepScreenOn) {

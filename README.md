@@ -1,42 +1,50 @@
-# MicYou BT
+# AirMic
 
-A modified version of [MicYou 2.2.3](https://github.com/MicYou-Dev/MicYou) whose Android app can use a **Bluetooth headset's microphone**:
+Use a phone, or the Bluetooth headset connected to it, as the microphone of a Windows PC, and type with your voice.
 
-Bluetooth headset → Android phone → Wi-Fi → Windows PC (as a normal microphone)
+Headset → Android phone → Wi-Fi → Windows PC (as a normal microphone, or as typed text)
 
-## Setup
+AirMic is a modified version of [MicYou 2.2.3](https://github.com/MicYou-Dev/MicYou). It is not an official MicYou release.
 
-Both files are on this repository's **Releases** page. The Windows installer is the official, unmodified MicYou 2.2.3 installer.
+## Install
 
-**Windows PC**
+Both files are on the [Releases](https://github.com/hasanswork/airmic/releases/latest) page. The phone and the PC must be on the same Wi-Fi.
 
-1. Run `MicYou-Win-2.2.3-installer.exe`. Let it install the *Steam Streaming Microphone* driver.
-2. In MicYou, choose **Wi-Fi** mode, select **Steam Streaming Microphone** as the output device, and start the server. Allow it through the firewall if Windows asks.
+**Windows PC (64-bit)**
 
-**Android phone** (Android 7 or newer, on the same network)
+1. Install the free [VB-CABLE](https://vb-audio.com/Cable/) and restart the PC.
+2. Run the AirMic installer, open AirMic and press **Start**. Allow it through the firewall if Windows asks.
+3. In Discord, Zoom or any other program, choose **CABLE Output** as the microphone.
 
-1. Connect the headset in Android's Bluetooth settings and turn on **Phone calls** for it.
-2. Install `MicYou-BT-Android-2.2.3-bt2.apk`. It installs beside the official MicYou app.
-3. On the main screen, tap **Headphone** to use the headset's microphone.
-4. Choose **Wi-Fi**, pick or enter the PC's IP address, and start.
+**Android phone (Android 7 or newer)**
 
-In Discord, Zoom or a recorder on the PC, choose **Steam Streaming Microphone** as the microphone.
+1. For a headset, connect it in Android's Bluetooth settings with **Phone calls** turned on.
+2. Install the AirMic APK, pick your PC and connect.
+3. **Headphone** uses the headset's microphone. **Music** uses the phone's own, so sound in the headphones keeps its normal quality.
 
-Headset microphones use Bluetooth's call link, so expect call quality, and expect music in the headphones to sound worse while streaming. The buttons at the bottom of the main screen switch microphones: **Music** uses the phone's own microphone, which gives normal headphone sound back, and **Headphone** returns to the headset's microphone. The stream reconnects briefly each time.
+## Dictation
+
+1. On the PC, open **Dictation** and download the speech model once (650 MB). After that it works without the internet, and speech is turned into text on the PC itself.
+2. Hold **Right Ctrl**, speak and let go. The text is typed where the cursor is and also copied to the clipboard.
+
+- English only, US and UK. The key can be changed, and can be pressed to start and stop instead of held.
+- It runs on the processor. A graphics card can be used instead, with a separate 1.4 GB download.
+- In a remote desktop window that sends every key to the other computer, choose a key it leaves to Windows (Right Alt for Airscale). The remote desktop program must not run as administrator, or AirMic cannot see the key.
 
 ## Changes from MicYou 2.2.3 (December 2026)
 
-- New **BLUETOOTH HEADSET** audio source (`BluetoothMicRouter.kt`, `AudioEngine.kt`, `AudioSource.kt`). It never falls back to the phone's microphone: audio is held back if the headset drops out, and streaming stops after about 3 seconds.
-- New **Headphone** and **Music** buttons on the main screen that switch between the headset's and the phone's microphone.
-- Added the `MODIFY_AUDIO_SETTINGS` permission, which that switch needs.
-- Separate app ID (`com.lanrhyme.micyou.bt`) and name.
-- Removed the in-app update check and the install-packages permission, since official updates would not include this change.
-- Removed the upstream GitHub Actions workflows.
-- Builds fetch libraries from Google and Maven Central directly instead of the Aliyun mirrors.
+- Headset microphone on Android that never falls back to the phone's microphone, with **Headphone** and **Music** buttons on the phone and on the PC.
+- New name, icon and screens on both apps; saved PCs on the phone.
+- Dictation on Windows (`tauri-app/crates/micyou-speech`, `tauri-app/src-tauri/src/dictation.rs`).
+- Separate Android app ID (`com.lanrhyme.micyou.bt`). No in-app update check on the phone.
+- Own GitHub Actions workflow in place of the upstream ones; builds fetch libraries from Google and Maven Central directly.
 
-MicYou is by [LanRhyme and contributors](https://github.com/MicYou-Dev/MicYou/graphs/contributors). This version keeps the same license, GPL-3.0 with the MicYou Plugin Exception (see [LICENSE](LICENSE)). This is not an official MicYou release.
+## Credits and license
 
-The original README follows.
+- MicYou is by [LanRhyme and contributors](https://github.com/MicYou-Dev/MicYou/graphs/contributors). AirMic keeps the same license, GPL-3.0 with the MicYou Plugin Exception (see [LICENSE](LICENSE)).
+- Dictation uses [Parakeet TDT 0.6B v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) by NVIDIA (CC-BY-4.0), in the [ONNX version](https://huggingface.co/istupakov/parakeet-tdt-0.6b-v2-onnx) by istupakov, downloaded from Hugging Face on request.
+
+The original MicYou README follows. Parts of it do not apply to AirMic.
 
 ---
 

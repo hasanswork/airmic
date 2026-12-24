@@ -381,6 +381,10 @@ impl Dictation {
             let engine = engine.as_mut().ok_or("the speech model is not loaded")?;
             engine.transcribe(&audio).map_err(|e| e.to_string())
         };
+        if engine.is_none() {
+            // Starting it failed earlier; the sentence is worth another try.
+            *engine = self.load(Device::Cpu);
+        }
         let mut result = run(engine);
         if let (Err(e), Some(Device::Gpu)) = (&result, engine.as_ref().map(Engine::device)) {
             // Lose the graphics card, not the sentence.

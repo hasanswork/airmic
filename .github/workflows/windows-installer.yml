@@ -136,6 +136,8 @@ jobs:
           $say = "Please send the updated price list to the Singapore team before Friday.", "Open the settings page and turn off the virtual microphone."
           powershell -NoProfile -Command "Add-Type -AssemblyName System.Speech; `$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; `$f = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo 16000, 'Sixteen', 'Mono'; `$s.SetOutputToWaveFile('$PWD\m\a.wav', `$f); `$s.Speak('$($say[0])'); `$s.SetOutputToWaveFile('$PWD\m\b.wav', `$f); `$s.Speak('$($say[1])'); `$s.Dispose()"
           Get-ChildItem target/release -Filter *.dll -Recurse -Depth 1 | Select-Object FullName, Length | Format-List
+          & (Get-ChildItem target/release/examples/reload.exe) m
+          if ($LASTEXITCODE -ne 0) { throw "the model does not load a second time" }
           $exe = Get-ChildItem target/release/examples/transcribe.exe
           & $exe m m/a.wav m/b.wav m/a.wav | Tee-Object cpu.txt
           if ($LASTEXITCODE -ne 0) { throw "processor run failed" }

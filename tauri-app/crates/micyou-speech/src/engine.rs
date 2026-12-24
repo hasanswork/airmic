@@ -5,6 +5,7 @@ use ort::session::builder::GraphOptimizationLevel;
 use ort::session::Session;
 use ort::value::TensorRef;
 use std::path::Path;
+use std::sync::Mutex;
 
 pub const SAMPLE_RATE: usize = 16_000;
 
@@ -44,6 +45,19 @@ fn cpu_threads() -> usize {
     // Physical cores do the work; more threads than that only add waiting.
     let logical = std::thread::available_parallelism().map_or(4, |n| n.get());
     (logical / 2).clamp(2, 8)
+}
+
+/// ONNX Runtime allows one environment per process, even after it was dropped,
+/// and the model is loaded again on every switch: keep it.
+fn environment() -> Result<Environment, Error> {
+    static KEPT: Mutex<Option<Environment>> = Mutex::new(None);
+    let mut kept = KEPT.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    if let Some(environment) = kept.as_ref() {
+        return Ok(environment.clone());
+    }
+    let environment = ort::init().with_name("airmic").with_telemetry(false).build()?;
+    *kept = Some(environment.clone());
+    Ok(environment)
 }
 
 fn open(environment: &Environment, path: &Path, device: Device) -> Result<Session, Error> {
@@ -148,10 +162,7 @@ impl Engine {
             Device::Cpu => crate::model::ENCODER_CPU,
             Device::Gpu => crate::model::ENCODER_GPU,
         };
-        let environment = ort::init()
-            .with_name("airmic")
-            .with_telemetry(false)
-            .build()?;
+        let environment = environment()?;
         let encoder = open(&environment, &dir.join(encoder_name), device)?;
         // The two small parts run many tiny steps, which a graphics card only
         // slows down with copying.

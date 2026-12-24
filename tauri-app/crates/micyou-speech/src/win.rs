@@ -268,21 +268,82 @@ pub fn gpu_name() -> Option<String> {
     }
 }
 
-/// Show a window above all others without taking the cursor away from the
-/// program in use.
+/// Put `text` on the clipboard.
+pub fn copy_text(text: &str) -> Result<(), String> {
+    use winapi::um::winbase::{GlobalAlloc, GlobalFree, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
+    let units: Vec<u16> = text.replace('\n', "\r\n").encode_utf16().chain([0]).collect();
+    let failed = |what: &str| Err(format!("{what}: {}", std::io::Error::last_os_error()));
+    // SAFETY: the memory is as large as the text, and it belongs to Windows
+    // once SetClipboardData took it.
+    unsafe {
+        // Another program may be using the clipboard for a moment.
+        let mut tries = 0;
+        while OpenClipboard(std::ptr::null_mut()) == 0 {
+            tries += 1;
+            if tries == 25 {
+                return failed("the clipboard is busy");
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        EmptyClipboard();
+        let memory = GlobalAlloc(GMEM_MOVEABLE, units.len() * 2);
+        let target = if memory.is_null() { std::ptr::null_mut() } else { GlobalLock(memory) as *mut u16 };
+        let mut result = Ok(());
+        if target.is_null() {
+            result = failed("no memory for the clipboard");
+        } else {
+            std::ptr::copy_nonoverlapping(units.as_ptr(), target, units.len());
+            GlobalUnlock(memory);
+            if SetClipboardData(CF_UNICODETEXT, memory).is_null() {
+                result = failed("the clipboard refused the text");
+                GlobalFree(memory);
+            }
+        }
+        CloseClipboard();
+        result
+    }
+}
+
+/// Show a window above all others, near the bottom of the monitor in use,
+/// without taking the cursor away from the program there. Returns what it did,
+/// for the log.
 ///
 /// # Safety
 /// `hwnd` must be a live window handle.
-pub unsafe fn show_quietly(hwnd: *mut std::ffi::c_void) {
-    SetWindowPos(
-        hwnd as _,
-        HWND_TOPMOST,
-        0,
-        0,
-        0,
-        0,
-        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW,
-    );
+pub unsafe fn show_quietly(hwnd: *mut std::ffi::c_void) -> String {
+    let hwnd = hwnd as winapi::shared::windef::HWND;
+    let front = GetForegroundWindow();
+    let monitor = MonitorFromWindow(front, MONITOR_DEFAULTTOPRIMARY);
+    let mut info: MONITORINFO = zeroed();
+    info.cbSize = size_of::<MONITORINFO>() as u32;
+    let mut own = zeroed();
+    let mut other = zeroed();
+    GetWindowRect(hwnd, &mut own);
+    GetWindowRect(front, &mut other);
+    let (mut x, mut y, mut keep) = (0, 0, SWP_NOMOVE);
+    if GetMonitorInfoW(monitor, &mut info) != 0 {
+        let area = info.rcMonitor;
+        let gap = 84 * GetDpiForWindow(hwnd).max(96) as i32 / 96;
+        x = area.left + (area.right - area.left - (own.right - own.left)) / 2;
+        y = area.bottom - (own.bottom - own.top) - gap;
+        keep = 0;
+    }
+    // Asking for "topmost" again does not lift a window that already is; the
+    // top of that group does.
+    let flags = SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER;
+    SetWindowPos(hwnd, HWND_TOPMOST, x, y, 0, 0, flags | keep | SWP_SHOWWINDOW);
+    SetWindowPos(hwnd, HWND_TOP, 0, 0, 0, 0, flags | SWP_NOMOVE);
+    let topmost = |w| GetWindowLongW(w, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST != 0;
+    format!(
+        "sign at {x},{y}, visible {}, topmost {}; window in front {},{} to {},{}, topmost {}",
+        IsWindowVisible(hwnd) != 0,
+        topmost(hwnd),
+        other.left,
+        other.top,
+        other.right,
+        other.bottom,
+        topmost(front),
+    )
 }
 
 /// The counterpart of [`show_quietly`]; the window library does not know that

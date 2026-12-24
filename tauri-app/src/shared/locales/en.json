@@ -895,7 +895,7 @@
       "startStop": "to start, press again to stop",
       "last": "Written in {seconds} s on the {device}",
       "row": "Dictation",
-      "rowNote": "Types what you say into any app",
+      "rowNote": "Types what you say and copies it",
       "key": "Key",
       "keyHold": "Hold it while you speak",
       "keyToggle": "Press to start and stop",
@@ -925,7 +925,7 @@
         "gpuFailed": "The GPU did not work, using the CPU",
         "loadFailed": "The speech model did not start",
         "failed": "That did not work, please try again",
-        "typeFailed": "Windows did not allow typing here",
+        "typeFailed": "Could not type here. The text is copied",
         "downloadFailed": "The download stopped. Try again to continue it"
       }
     }

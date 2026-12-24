@@ -12,7 +12,7 @@ export default defineConfig(async () => ({
   define: {
     // MicYou BT: shown version carries the fork's build tag. Keep in step with
     // BT_BUILD in src-tauri/src/commands/about.rs and the Windows installer workflow.
-    __APP_VERSION__: JSON.stringify('1.2.1'),
+    __APP_VERSION__: JSON.stringify('1.2.2'),
   },
   resolve: {
     alias: {

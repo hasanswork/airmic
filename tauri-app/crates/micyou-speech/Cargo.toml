@@ -12,7 +12,7 @@ reqwest.workspace = true
 sha2 = "0.10"
 
 [target.'cfg(windows)'.dependencies]
-winapi = { version = "0.3", features = ["winuser", "dxgi", "winerror", "libloaderapi", "errhandlingapi"] }
+winapi = { version = "0.3", features = ["winuser", "dxgi", "winerror", "libloaderapi", "errhandlingapi", "winbase"] }
 # DirectML runs the model on any DirectX 12 graphics card.
 ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "tls-native", "copy-dylibs", "api-24", "directml"] }
 

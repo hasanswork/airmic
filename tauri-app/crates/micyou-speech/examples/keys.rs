@@ -87,6 +87,42 @@ fn main() {
         assert_eq!(String::from_utf16_lossy(&buffer[..n]), TEXT);
         DestroyWindow(field);
 
+        win::copy_text(TEXT).expect("copying");
+        assert!(OpenClipboard(std::ptr::null_mut()) != 0);
+        let copied = winapi::um::winbase::GlobalLock(GetClipboardData(CF_UNICODETEXT)) as *const u16;
+        assert!(!copied.is_null());
+        let length = (0..).take_while(|i| *copied.add(*i) != 0).count();
+        assert_eq!(String::from_utf16_lossy(std::slice::from_raw_parts(copied, length)), TEXT);
+        CloseClipboard();
+        println!("copied: fine");
+
+        // The sign over a window that fills the screen, even one that is
+        // always on top itself and came later.
+        let window = |ex: u32, w: i32, h: i32| {
+            CreateWindowExW(
+                ex, wide("STATIC").as_ptr(), wide("").as_ptr(), WS_POPUP, 0, 0, w, h,
+                std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null_mut(),
+            )
+        };
+        let sign = window(WS_EX_NOACTIVATE | WS_EX_TOPMOST, 300, 56);
+        println!("{}", win::show_quietly(sign as _));
+        let full = window(WS_EX_TOPMOST, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
+        ShowWindow(full, SW_SHOW);
+        SetForegroundWindow(full);
+        SetWindowPos(full, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+        println!("{}", win::show_quietly(sign as _));
+        let above = |a: winapi::shared::windef::HWND, b| {
+            let mut next = a;
+            while !next.is_null() && next != b {
+                next = GetWindow(next, GW_HWNDNEXT);
+            }
+            next == b
+        };
+        assert!(above(sign, full), "the sign is hidden behind a full screen window");
+        assert_eq!(GetForegroundWindow(), full);
+        DestroyWindow(sign);
+        DestroyWindow(full);
+
         // A program that catches every character: nothing may be lost, and it
         // is no failure. A key that Windows believes is still down is let go.
         catcher::start();

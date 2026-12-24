@@ -153,6 +153,8 @@ pub struct Dictation {
     cancel_download: AtomicBool,
     /// Counts overlay messages, so an old timer hides no newer one.
     flash: AtomicU64,
+    /// Held while the overlay is shown or hidden.
+    overlay: Mutex<()>,
 }
 
 fn key_name(vk: u32) -> String {
@@ -206,6 +208,7 @@ impl Dictation {
             jobs,
             cancel_download: AtomicBool::new(false),
             flash: AtomicU64::new(0),
+            overlay: Mutex::new(()),
         });
         let worker = this.clone();
         std::thread::Builder::new()
@@ -412,6 +415,11 @@ impl Dictation {
         }
         // The space keeps the next sentence apart.
         let typed = type_text(&format!("{text} "));
+        // Also on the clipboard, to paste it again or where typing failed.
+        #[cfg(windows)]
+        if let Err(e) = micyou_speech::win::copy_text(&text) {
+            log::warn!("[Dictation] cannot copy the text: {e}");
+        }
         self.finish(device, Some(Last { text, ms, gpu: device == Some(Device::Gpu) }));
         match typed {
             Ok(()) => self.hide_overlay(),
@@ -589,28 +597,41 @@ impl Dictation {
     }
 
     fn show_overlay(&self) {
-        self.flash.fetch_add(1, Ordering::SeqCst);
-        #[cfg(windows)]
-        {
-            let Some(window) = self.app.get_webview_window(OVERLAY) else {
+        let mine = self.flash.fetch_add(1, Ordering::SeqCst) + 1;
+        self.lift_overlay(mine, true);
+        // Other programs may come to the front, or be on another monitor, while
+        // it shows: follow them.
+        let app = self.app.clone();
+        std::thread::spawn(move || loop {
+            std::thread::sleep(Duration::from_millis(300));
+            let Some(this) = app.try_state::<Arc<Dictation>>() else { return };
+            if !this.lift_overlay(mine, false) {
                 return;
-            };
-            if let (Ok(Some(monitor)), Ok(size)) = (window.primary_monitor(), window.outer_size()) {
-                let (at, area) = (monitor.position(), monitor.size());
-                let gap = (84.0 * monitor.scale_factor()) as i32;
-                let _ = window.set_position(tauri::PhysicalPosition::new(
-                    at.x + (area.width as i32 - size.width as i32) / 2,
-                    at.y + area.height as i32 - size.height as i32 - gap,
-                ));
             }
-            if let Ok(hwnd) = window.hwnd() {
-                // SAFETY: the window is alive, it was looked up just above.
-                unsafe { micyou_speech::win::show_quietly(hwnd.0 as _) };
+        });
+    }
+
+    /// False once the sign was hidden or shown anew since `mine`.
+    fn lift_overlay(&self, mine: u64, tell: bool) -> bool {
+        #[cfg(windows)]
+        if let Some(Ok(hwnd)) = self.app.get_webview_window(OVERLAY).map(|window| window.hwnd()) {
+            let _guard = self.overlay.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            if self.flash.load(Ordering::SeqCst) != mine {
+                return false;
             }
+            // SAFETY: the window is alive, it was looked up just above.
+            let done = unsafe { micyou_speech::win::show_quietly(hwnd.0 as _) };
+            if tell {
+                log::info!("[Dictation] {done}");
+            }
+            return true;
         }
+        let _ = (mine, tell);
+        false
     }
 
     fn hide_overlay(&self) {
+        let _guard = self.overlay.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         self.flash.fetch_add(1, Ordering::SeqCst);
         #[cfg(windows)]
         if let Some(Ok(hwnd)) = self.app.get_webview_window(OVERLAY).map(|window| window.hwnd()) {

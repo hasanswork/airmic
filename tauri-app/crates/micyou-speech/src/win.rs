@@ -94,10 +94,13 @@ fn on_key(vk: u32, down: bool) -> bool {
     }
     if vk == key {
         // Holding a key repeats the press.
-        if down != HELD.swap(down, Ordering::SeqCst) {
+        let was = HELD.swap(down, Ordering::SeqCst);
+        if down != was {
             send(if down { KeyEvent::Down } else { KeyEvent::Up });
         }
-        return !passes_through(vk);
+        // Windows saw this key go down before it was watched: it must see it
+        // come up too, or the key stays held down for every program.
+        return (down || was) && !passes_through(vk);
     }
     // AltGr arrives as Left Ctrl plus Right Alt.
     let alt_gr = key as i32 == VK_RMENU && vk as i32 == VK_LCONTROL;
@@ -314,7 +317,9 @@ mod tests {
         assert_eq!(rx.try_iter().collect::<Vec<_>>(), [KeyEvent::Captured(Some(VK_F9 as u32))]);
 
         set_key(VK_F9 as u32);
+        assert!(!on_key(VK_F9 as u32, false)); // pressed before it was watched
         assert!(on_key(VK_F9 as u32, true)); // taken over completely
+        assert!(on_key(VK_F9 as u32, false));
         set_key(0);
         assert!(!on_key(VK_F9 as u32, true));
         assert_eq!(key_name(VK_F9 as u32).unwrap(), "F9");

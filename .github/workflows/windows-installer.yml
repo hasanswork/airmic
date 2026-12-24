@@ -23,7 +23,7 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          "version=1.2.2" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "version=1.2.3" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: tauri-app/package.json

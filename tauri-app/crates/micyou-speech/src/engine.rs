@@ -197,7 +197,7 @@ impl Engine {
         self.device
     }
 
-    /// Transcribe 16 kHz mono samples.
+    /// Transcribe 16 kHz mono samples, without "um" and "hmm".
     pub fn transcribe(&mut self, samples: &[f32]) -> Result<String, Error> {
         let mut parts = Vec::new();
         for chunk in chunks(samples) {
@@ -206,7 +206,7 @@ impl Engine {
                 parts.push(text);
             }
         }
-        Ok(parts.join(" "))
+        Ok(crate::tidy::tidy(&parts.join(" ")))
     }
 
     fn transcribe_chunk(&mut self, samples: &[f32]) -> Result<String, Error> {

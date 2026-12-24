@@ -3,5 +3,6 @@
 
 pub mod engine;
 pub mod model;
+mod tidy;
 #[cfg(windows)]
 pub mod win;

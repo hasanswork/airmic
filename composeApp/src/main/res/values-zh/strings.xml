@@ -6,7 +6,7 @@
     
     <string name="androidAudioProcessingDesc">开启后可能会影响输出的最终效果</string>
     <string name="androidAudioProcessingLabel">手机硬件内置音频处理</string>
-    <string name="appName">MicYou</string>
+    <string name="appName">AirMic</string>
     <string name="appearanceSection">外观</string>
     
     <string name="audioFormatLabel">音频格式</string>
@@ -77,7 +77,7 @@
     <string name="errorAudioDeviceTitle">音频设备错误</string>
     
     
-    <string name="errorConnectionRefusedMessage">连接被拒绝，目标设备可能未运行 MicYou 或未在指定端口监听</string>
+    <string name="errorConnectionRefusedMessage">连接被拒绝，目标设备可能未运行 AirMic 或未在指定端口监听</string>
     <string name="errorConnectionRefusedTitle">连接被拒绝</string>
     <string name="errorConnectionRefusedWifiMessage">连接到 %s 被拒绝，请确保桌面服务器正在运行并配置了相同端口</string>
     
@@ -108,7 +108,7 @@
     <string name="errorSuggestionCheckOtherApps">• 检查是否有其他应用占用此端口</string>
     <string name="errorSuggestionCheckServerConfig">• 检查服务器配置（端口）</string>
     <string name="errorSuggestionCheckServerRunning">• 验证桌面服务器正在运行且就绪</string>
-    <string name="errorSuggestionCheckTargetRunning">• 确保目标设备正在运行 MicYou 服务器</string>
+    <string name="errorSuggestionCheckTargetRunning">• 确保目标设备正在运行 AirMic 服务器</string>
     
     
     <string name="errorSuggestionCheckWifiConnected">• 确保两台设备连接到同一 Wi-Fi 网络</string>
@@ -120,7 +120,7 @@
     
     
     <string name="errorSuggestionVerifyIpAddress">• 再次确认 IP 地址</string>
-    <string name="errorSuggestionVersionMatch">• 确保两台设备使用相同版本的 MicYou</string>
+    <string name="errorSuggestionVersionMatch">• 确保两台设备使用相同版本的 AirMic</string>
     <string name="errorSuggestionsTitle">建议：</string>
     <string name="errorUnknownMessage">发生未知错误：%s</string>
     <string name="errorUnknownTitle">未知错误</string>
@@ -135,15 +135,15 @@
     <string name="udpWarningConfirm">确定</string>
     <string name="firstLaunchGotItButton">我很清楚怎么使用</string>
     <string name="firstLaunchGuideButton">让我看看使用指南</string>
-    <string name="firstLaunchMessage">您似乎是第一次使用 MicYou，本应用可以将您的 Android 设备通过 Wi-Fi 或 USB 变成电脑的高质量麦克风</string>
+    <string name="firstLaunchMessage">您似乎是第一次使用 AirMic，本应用可以将您的 Android 设备通过 Wi-Fi 或 USB 变成电脑的高质量麦克风</string>
     <string name="firstLaunchQuickStartTitle">快速入门指南</string>
-    <string name="firstLaunchStep1Desc">在电脑上下载并安装 MicYou 桌面版</string>
+    <string name="firstLaunchStep1Desc">在电脑上下载并安装 AirMic 桌面版</string>
     <string name="firstLaunchStep1Title">1. 安装电脑端</string>
     <string name="firstLaunchStep2Title">2. 连接设备</string>
     <string name="firstLaunchStep2Desc">Wi-Fi: 输入电脑 IP 地址\nUSB: 使用 ADB 端口转发</string>
     <string name="firstLaunchStep3Desc">点击开始按钮，将手机音频发送到电脑</string>
     <string name="firstLaunchStep3Title">3. 开始传输</string>
-    <string name="firstLaunchTitle">欢迎使用 MicYou</string>
+    <string name="firstLaunchTitle">欢迎使用 AirMic</string>
     
     
     
@@ -151,7 +151,7 @@
     <string name="githubDownloadLabel">GitHub 下载</string>
     <string name="githubRepoLabel">Github 仓库</string>
     <string name="hexFormatError">格式: #RRGGBB</string>
-    <string name="introText">MicYou 是一款开源的麦克风工具，可以将您的 Android 设备变成电脑的高质量麦克风，支持 Wi-Fi (TCP) 和 USB 连接，提供低延迟的音频传输体验</string>
+    <string name="introText">AirMic 是一款开源的麦克风工具，可以将您的 Android 设备变成电脑的高质量麦克风，支持 Wi-Fi (TCP) 和 USB 连接，提供低延迟的音频传输体验</string>
     <string name="ipLabel">IP： </string>
     
     
@@ -223,7 +223,7 @@
     <string name="permissionAllGrantedStatus">所有权限已授予 (%1$d/%2$d)</string>
     <string name="permissionChecking">正在检查权限...</string>
     <string name="permissionClickToGrant">点击授权</string>
-    <string name="permissionDialogMessage">MicYou 需要一些权限才能正常工作，请查看并授予以下权限：</string>
+    <string name="permissionDialogMessage">AirMic 需要一些权限才能正常工作，请查看并授予以下权限：</string>
     <string name="permissionDialogTitle">应用权限</string>
     <string name="permissionGranted">已授权</string>
     <string name="permissionManagementLabel">权限管理</string>
@@ -327,7 +327,7 @@
     
     <string name="errorAudioFormatNotSupported">音频格式不支持: 设备不支持 %1$s (%2$s) 格式或当前采样率 %3$dHz</string>
     <string name="errorAudioRecordInitFailed">AudioRecord 初始化失败</string>
-    <string name="errorHandshakeFailedDetailed">握手失败：与目标设备的握手验证失败，这可能是由于版本不匹配或协议错误，请确保两端使用相同版本的 MicYou</string>
+    <string name="errorHandshakeFailedDetailed">握手失败：与目标设备的握手验证失败，这可能是由于版本不匹配或协议错误，请确保两端使用相同版本的 AirMic</string>
     <string name="errorRecordingPermissionDenied">录音权限不足</string>
     
     
@@ -388,12 +388,12 @@
     <string name="sponsorsDisclaimer">此处仅显示爱发电上对项目发起者个人 LanRhyme 的赞助</string>
     <string name="sponsorsEmpty">暂无赞助者</string>
     <string name="sponsorsGoToAifadian">赞助</string>
-    <string name="app_name">MicYou BT</string>
-    <string name="streaming_notification_title">MicYou 正在传输</string>
+    <string name="app_name">AirMic</string>
+    <string name="streaming_notification_title">AirMic 正在传输</string>
     <string name="streaming_notification_text">点击断开连接</string>
-    <string name="notification_idle_title">MicYou 已开启</string>
+    <string name="notification_idle_title">AirMic 已开启</string>
     <string name="notification_idle_text">点击管理</string>
-    <string name="qs_tile_label">MicYou BT</string>
+    <string name="qs_tile_label">AirMic</string>
     <string name="qs_toast_connecting">正在连接...</string>
     <string name="qs_toast_connected">已连接</string>
     <string name="qs_toast_failed">连接失败</string>

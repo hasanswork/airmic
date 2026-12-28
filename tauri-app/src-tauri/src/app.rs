@@ -34,6 +34,8 @@ const APP_MENU_ID_PREFIX: &str = "menu:";
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle().clone();
     app.manage(TrayContext::default());
+    #[cfg(windows)]
+    crate::moved::point_autostart_here(&handle);
     if let Err(e) = tray::build_tray(&handle) {
         log::warn!(target: "tray", "failed to build tray: {e}");
     }
@@ -113,6 +115,12 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
 pub fn run() {
     tauri::Builder::default()
+        // First of all: a second AirMic only brings the running one to the front.
+        .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            if !args.iter().any(|arg| arg == "--minimized") {
+                window::bring_to_front(app);
+            }
+        }))
         .plugin(
             tauri_plugin_log::Builder::new()
                 .level(log::LevelFilter::Info)
@@ -181,6 +189,14 @@ pub fn run() {
             commands::server::set_mute_state,
             commands::server::set_playback,
             commands::server::set_mic_source,
+            commands::phone::get_phone_status,
+            commands::phone::phone_command,
+            commands::phone::show_phone_screen,
+            commands::phone::stop_phone_screen,
+            commands::phone::watch_phone_screen,
+            commands::phone::unwatch_phone_screen,
+            commands::phone::open_phone_window,
+            commands::phone::close_phone_window,
             commands::server::get_output_ready,
             commands::server::repair_audio,
             commands::server::set_spectrum_streaming,

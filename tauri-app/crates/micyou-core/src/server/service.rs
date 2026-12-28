@@ -460,6 +460,7 @@ pub async fn stop_server(state: &ServerState) -> Result<String, String> {
     state
         .spectrum_streaming_enabled
         .store(false, Ordering::Release);
+    state.phone_screen.end();
 
     #[cfg(feature = "web-server")]
     {

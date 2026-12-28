@@ -14,8 +14,14 @@
  */
 package com.lanrhyme.micyou.ui
 
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.os.SystemClock
+import android.view.OrientationEventListener
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -51,6 +57,8 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.Headset
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MicOff
@@ -71,6 +79,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -86,7 +95,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -123,9 +136,46 @@ internal class HomeActions(
     val choosePc: () -> Unit,
     val usePhoneMic: () -> Unit,
     val useHeadsetMic: () -> Unit,
-    val togglePcSound: () -> Unit,
-    val toggleMute: () -> Unit
+    val pcSoundOff: () -> Unit,
+    val pcSoundHeadphones: () -> Unit,
+    val pcSoundSpeaker: () -> Unit,
+    val toggleMute: () -> Unit,
+    val setFullScreen: (Boolean) -> Unit
 )
+
+/**
+ * Full screen is the sideways layout, also when the phone is upright or its rotation is locked.
+ * Leaving it holds the screen upright until the phone itself is upright; then turning works as before.
+ */
+private fun setFullScreen(activity: Activity?, on: Boolean) {
+    activity?.requestedOrientation =
+        if (on) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+}
+
+@Composable
+private fun FullScreenHandling(activity: Activity?) {
+    val sideways = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    BackHandler(
+        enabled = sideways && activity?.requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    ) { setFullScreen(activity, false) }
+    DisposableEffect(activity, sideways) {
+        val held = activity != null && !sideways &&
+            activity.requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        val listener = if (!held) null else object : OrientationEventListener(activity) {
+            override fun onOrientationChanged(degrees: Int) {
+                if (degrees != ORIENTATION_UNKNOWN && (degrees <= 20 || degrees >= 340)) {
+                    disable()
+                    // Not if full screen was chosen again in the meantime.
+                    if (activity?.requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT) {
+                        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    }
+                }
+            }
+        }
+        listener?.enable()
+        onDispose { listener?.disable() }
+    }
+}
 
 /** The whole phone app: one status, one button, three controls. */
 @Composable
@@ -140,6 +190,9 @@ fun AirMicHome(viewModel: MainViewModel) {
     val savedPcs by SavedPcStore.pcs.collectAsState()
     val currentPc = savedPcs.firstOrNull { it.ip == state.ipAddress && it.port == state.port }
 
+    val activity = LocalActivity.current
+    FullScreenHandling(activity)
+    // After the full screen handler, so that Back closes the settings first.
     BackHandler(enabled = showSettings) { showSettings = false }
     LaunchedEffect(state.snackbarMessage) {
         state.snackbarMessage?.let {
@@ -164,8 +217,11 @@ fun AirMicHome(viewModel: MainViewModel) {
             choosePc = { showPcDialog = true },
             usePhoneMic = { viewModel.usePhoneMic() },
             useHeadsetMic = { viewModel.useHeadsetMic() },
-            togglePcSound = { viewModel.togglePcSound() },
-            toggleMute = { viewModel.toggleMute() }
+            pcSoundOff = { viewModel.turnPcSoundOff() },
+            pcSoundHeadphones = { viewModel.playPcSound(onSpeaker = false) },
+            pcSoundSpeaker = { viewModel.playPcSound(onSpeaker = true) },
+            toggleMute = { viewModel.toggleMute() },
+            setFullScreen = { setFullScreen(activity, it) }
         )
     )
 
@@ -207,20 +263,20 @@ internal fun AirMicHomeContent(
                         MainKeys(phase, state.isMuted, actions)
                     }
                     Column(Modifier.width(controls).fillMaxHeight()) {
-                        TopBar(actions.openSettings)
+                        TopBar(actions, fullScreen = true)
                         Column(
                             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)
                         ) {
                             PcKey(state, phase, pcLabel, actions.choosePc)
                             MicChoice(state, actions, compact = low)
-                            PcSoundKey(state.pcSoundEnabled, actions.togglePcSound)
+                            PcSoundChoice(state, actions, compact = low)
                         }
                     }
                 }
             } else {
                 Column(Modifier.fillMaxSize().padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 16.dp)) {
-                    TopBar(actions.openSettings)
+                    TopBar(actions, fullScreen = false)
                     Spacer(Modifier.height(10.dp))
                     StatusText(phase, state.isMuted, pcName)
                     Voice(phase, state.isMuted, level, Modifier.weight(1f).fillMaxWidth().padding(vertical = 12.dp))
@@ -230,7 +286,7 @@ internal fun AirMicHomeContent(
                     Spacer(Modifier.height(10.dp))
                     MicChoice(state, actions)
                     Spacer(Modifier.height(10.dp))
-                    PcSoundKey(state.pcSoundEnabled, actions.togglePcSound)
+                    PcSoundChoice(state, actions)
                 }
             }
         }
@@ -238,7 +294,7 @@ internal fun AirMicHomeContent(
 }
 
 @Composable
-private fun TopBar(openSettings: () -> Unit) {
+private fun TopBar(actions: HomeActions, fullScreen: Boolean) {
     val c = LocalAirMicColors.current
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Box(
@@ -250,7 +306,33 @@ private fun TopBar(openSettings: () -> Unit) {
         Spacer(Modifier.width(10.dp))
         Text("AirMic", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = c.text)
         Spacer(Modifier.weight(1f))
-        IconButton(onClick = openSettings) {
+        Row(
+            modifier = Modifier
+                .height(40.dp)
+                .clip(CircleShape)
+                .background(c.side)
+                .clickable(role = Role.Button) { actions.setFullScreen(!fullScreen) }
+                .semantics { if (fullScreen) contentDescription = "Exit full screen" }
+                .padding(start = 12.dp, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                if (fullScreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
+                contentDescription = null,
+                tint = c.text,
+                modifier = Modifier.size(22.dp)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                if (fullScreen) "Exit" else "Full screen",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = c.text,
+                maxLines = 1
+            )
+        }
+        Spacer(Modifier.width(4.dp))
+        IconButton(onClick = actions.openSettings) {
             Icon(Icons.Rounded.Settings, contentDescription = "Settings", tint = c.dim)
         }
     }
@@ -402,28 +484,45 @@ private fun MicChoice(state: AppUiState, actions: HomeActions, compact: Boolean 
     }
 }
 
+/** Where the PC's sound comes out: nowhere, in the headphones or on this phone's speaker. */
 @Composable
-private fun PcSoundKey(on: Boolean, onClick: () -> Unit) {
+private fun PcSoundChoice(state: AppUiState, actions: HomeActions, compact: Boolean = false) {
     val c = LocalAirMicColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(54.dp)
-            .key(c)
-            .toggleable(value = on, role = Role.Switch, onValueChange = { onClick() })
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
+    val on = state.pcSoundEnabled
+    val speaker = on && state.pcSoundOnSpeaker
+    Column(
+        modifier = Modifier.fillMaxWidth().key(c)
+            .padding(horizontal = if (compact) 6.dp else 14.dp, vertical = if (compact) 6.dp else 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Icon(
-            Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null,
-            tint = if (on) c.accent else c.dim, modifier = Modifier.size(22.dp)
-        )
-        Spacer(Modifier.width(14.dp))
-        Text("PC sound", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.text, modifier = Modifier.weight(1f))
-        Text(
-            if (on) "On" else "Off",
-            fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (on) c.accent else c.dim
-        )
+        if (!compact) Text("PC sound", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.dim)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (compact) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "PC sound",
+                    tint = if (on) c.accent else c.dim, modifier = Modifier.padding(horizontal = 4.dp).size(18.dp)
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(c.side)
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                SegmentButton("Off", null, !on, true, Modifier.weight(0.7f), actions.pcSoundOff)
+                SegmentButton("Headphones", null, on && !speaker, true, Modifier.weight(1.3f), actions.pcSoundHeadphones)
+                SegmentButton("Speaker", null, speaker, true, Modifier.weight(1f), actions.pcSoundSpeaker)
+            }
+        }
+        if (speaker) {
+            Text(
+                "Speaker plays while you are muted.",
+                fontSize = 13.sp, lineHeight = 17.sp, color = c.dim,
+                modifier = Modifier.padding(horizontal = if (compact) 6.dp else 0.dp)
+            )
+        }
     }
 }
 
@@ -484,7 +583,7 @@ private fun Modifier.key(c: AirMicColors, radius: Int = 14): Modifier {
 @Composable
 private fun SegmentButton(
     label: String,
-    icon: ImageVector,
+    icon: ImageVector?,
     selected: Boolean,
     enabled: Boolean,
     modifier: Modifier = Modifier,
@@ -502,9 +601,11 @@ private fun SegmentButton(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(7.dp))
-        Text(label, color = fg, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(7.dp))
+        }
+        Text(label, color = fg, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
     }
 }
 
@@ -737,6 +838,20 @@ private fun AirMicSettings(state: AppUiState, viewModel: MainViewModel, onClose:
                     }
                     Switch(checked = state.keepScreenOn, onCheckedChange = { viewModel.setKeepScreenOn(it) })
                 }
+            }
+
+            SettingsCard {
+                Text("Use this phone with the PC's mouse", fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Works while the phone's screen is shown in AirMic on the PC. In Accessibility, open AirMic and turn it on. " +
+                        "If Android calls it a restricted setting: Settings, Apps, AirMic, the three dots, Allow restricted settings.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                val context = LocalContext.current
+                TextButton(onClick = {
+                    runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                }) { Text("Open Accessibility") }
             }
 
             SettingsCard {

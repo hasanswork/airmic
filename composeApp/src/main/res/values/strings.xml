@@ -426,4 +426,6 @@
     <string name="batteryExemptionAsk">To stop Android from cutting the connection in the background, allow AirMic to run without battery limits.</string>
     <string name="pcSoundOnLabel">PC sound: on</string>
     <string name="pcSoundOffLabel">PC sound: off</string>
+    <string name="mouse_service_summary">Use this phone with the PC\'s mouse</string>
+    <string name="mouse_service_description">While you show this phone\'s screen in AirMic on the PC, the PC\'s mouse can touch it and press Back, Home and Recent apps. AirMic does not read what is on the screen.</string>
 </resources>

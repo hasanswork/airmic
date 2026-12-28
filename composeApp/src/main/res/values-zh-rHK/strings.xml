@@ -6,7 +6,7 @@
     
     <string name="androidAudioProcessingDesc">開咗可能會影響輸出嘅最終效果</string>
     <string name="androidAudioProcessingLabel">手機硬件內置音訊處理</string>
-    <string name="appName">MicYou</string>
+    <string name="appName">AirMic</string>
     <string name="appearanceSection">外觀</string>
     
     <string name="audioFormatLabel">音訊格式</string>
@@ -77,7 +77,7 @@
     <string name="errorAudioDeviceTitle">音訊裝置錯誤</string>
     
     
-    <string name="errorConnectionRefusedMessage">連線被拒絕，目標裝置可能無執行 MicYou 或者無喺指定埠口度聽</string>
+    <string name="errorConnectionRefusedMessage">連線被拒絕，目標裝置可能無執行 AirMic 或者無喺指定埠口度聽</string>
     <string name="errorConnectionRefusedTitle">連線被拒絕</string>
     <string name="errorConnectionRefusedWifiMessage">連去 %s 被拒絕，請確保桌面伺服器行緊同埋設定咗同一埠口</string>
     
@@ -108,7 +108,7 @@
     <string name="errorSuggestionCheckOtherApps">• 檢查有無其他應用程式用緊呢個埠口</string>
     <string name="errorSuggestionCheckServerConfig">• 檢查伺服器設定（埠口）</string>
     <string name="errorSuggestionCheckServerRunning">• 驗證桌面伺服器行緊同埋準備好</string>
-    <string name="errorSuggestionCheckTargetRunning">• 確保目標裝置行緊 MicYou 伺服器</string>
+    <string name="errorSuggestionCheckTargetRunning">• 確保目標裝置行緊 AirMic 伺服器</string>
     
     
     <string name="errorSuggestionCheckWifiConnected">• 確保兩台裝置連線到同一個 Wi-Fi 網路</string>
@@ -120,7 +120,7 @@
     
     
     <string name="errorSuggestionVerifyIpAddress">• 再確認一次 IP 位址</string>
-    <string name="errorSuggestionVersionMatch">• 確保兩台裝置用緊同一版本嘅 MicYou</string>
+    <string name="errorSuggestionVersionMatch">• 確保兩台裝置用緊同一版本嘅 AirMic</string>
     <string name="errorSuggestionsTitle">建議：</string>
     <string name="errorUnknownMessage">發生未知錯誤：%s</string>
     <string name="errorUnknownTitle">未知錯誤</string>
@@ -135,15 +135,15 @@
     <string name="udpWarningConfirm">確定</string>
     <string name="firstLaunchGotItButton">我很清楚點樣使用</string>
     <string name="firstLaunchGuideButton">等我睇下使用指南</string>
-    <string name="firstLaunchMessage">您好似係第一次使用 MicYou，呢個 App 可以將你嘅 Android 裝置透過 Wi-Fi 或者 USB 變做電腦嘅高質量咪高峰</string>
+    <string name="firstLaunchMessage">您好似係第一次使用 AirMic，呢個 App 可以將你嘅 Android 裝置透過 Wi-Fi 或者 USB 變做電腦嘅高質量咪高峰</string>
     <string name="firstLaunchQuickStartTitle">快速入門指南</string>
-    <string name="firstLaunchStep1Desc">喺电脑度下载并安装 MicYou 桌面版</string>
+    <string name="firstLaunchStep1Desc">喺电脑度下载并安装 AirMic 桌面版</string>
     <string name="firstLaunchStep1Title">1. 安装电脑端</string>
     <string name="firstLaunchStep2Title">2. 连接装置</string>
     <string name="firstLaunchStep2Desc">Wi-Fi: 输入电脑 IP 位址\nUSB: 用 ADB 埠口转发</string>
     <string name="firstLaunchStep3Desc">撳开始掣，将手机音讯传送到电脑</string>
     <string name="firstLaunchStep3Title">3. 开始传输</string>
-    <string name="firstLaunchTitle">歡迎使用 MicYou</string>
+    <string name="firstLaunchTitle">歡迎使用 AirMic</string>
     
     
     
@@ -151,7 +151,7 @@
     <string name="githubDownloadLabel">GitHub 下載</string>
     <string name="githubRepoLabel">Github 倉庫</string>
     <string name="hexFormatError">格式: #RRGGBB</string>
-    <string name="introText">MicYou 係一個開源嘅咪高峰工具，可以將你嘅 Android 裝置變做電腦嘅高質素咪高峰，支援 Wi-Fi (TCP) 同 USB 連線，畀到低延遲嘅音訊傳輸體驗</string>
+    <string name="introText">AirMic 係一個開源嘅咪高峰工具，可以將你嘅 Android 裝置變做電腦嘅高質素咪高峰，支援 Wi-Fi (TCP) 同 USB 連線，畀到低延遲嘅音訊傳輸體驗</string>
     <string name="ipLabel">IP： </string>
     <string name="isLatestVersion">而家已經係最新版本</string>
     <string name="keepScreenOnDesc">用緊應用程式時防止螢幕自動熄滅</string>
@@ -216,7 +216,7 @@
     <string name="permissionAllGrantedStatus">所有權限已授予 (%1$d/%2$d)</string>
     <string name="permissionChecking">檢查權限緊...</string>
     <string name="permissionClickToGrant">㩒授權</string>
-    <string name="permissionDialogMessage">MicYou 要一些權限才能正常運作，請睇吓同埋授予以下權限：</string>
+    <string name="permissionDialogMessage">AirMic 要一些權限才能正常運作，請睇吓同埋授予以下權限：</string>
     <string name="permissionDialogTitle">應用程式權限</string>
     <string name="permissionGranted">已授權</string>
     <string name="permissionManagementLabel">權限管理</string>
@@ -320,7 +320,7 @@
     
     <string name="errorAudioFormatNotSupported">音訊格式唔支援：裝置唔支援 %1$s (%2$s) 格式或目前取樣率 %3$dHz</string>
     <string name="errorAudioRecordInitFailed">AudioRecord 初始化失敗</string>
-    <string name="errorHandshakeFailedDetailed">驗證失敗：同目標裝置嘅驗證失敗，可能係版本唔夾或協定錯誤，確保兩端用緊相同版本嘅 MicYou</string>
+    <string name="errorHandshakeFailedDetailed">驗證失敗：同目標裝置嘅驗證失敗，可能係版本唔夾或協定錯誤，確保兩端用緊相同版本嘅 AirMic</string>
     <string name="errorRecordingPermissionDenied">錄音權限不足</string>
     
     
@@ -388,12 +388,12 @@
     <string name="ipAllInterfaces">全部</string>
     <string name="ipAllInterfacesDesc">監聽所有網絡介面</string>
     
-    <string name="app_name">MicYou BT</string>
-    <string name="streaming_notification_title">MicYou 傳輸緊</string>
+    <string name="app_name">AirMic</string>
+    <string name="streaming_notification_title">AirMic 傳輸緊</string>
     <string name="streaming_notification_text">撳掣斷開連線</string>
-    <string name="notification_idle_title">MicYou 開咗</string>
+    <string name="notification_idle_title">AirMic 開咗</string>
     <string name="notification_idle_text">撳掣管理</string>
-    <string name="qs_tile_label">MicYou BT</string>
+    <string name="qs_tile_label">AirMic</string>
     <string name="qs_toast_connecting">連緊...</string>
     <string name="qs_toast_connected">連咗</string>
     <string name="qs_toast_failed">連唔到</string>

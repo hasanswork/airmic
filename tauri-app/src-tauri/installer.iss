@@ -1,10 +1,10 @@
 #define MyAppName "AirMic"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.3.0"
+  #define MyAppVersion "1.6.0"
 #endif
-#define MyAppPublisher "LanRhyme"
+#define MyAppPublisher "AirMic"
 #define MyAppURL "https://github.com/MicYou-Dev/MicYou"
-#define MyAppExeName "micyou.exe"
+#define MyAppExeName "AirMic.exe"
 #define MyCliExeName "micyou-cli.exe"
 #define MyTuiExeName "micyou-tui.exe"
 
@@ -16,7 +16,7 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
-DefaultDirName={autopf}\MicYou
+DefaultDirName={autopf}\AirMic
 DisableDirPage=no
 DisableProgramGroupPage=yes
 ; Always install for all users into Program Files: the firewall rules and the
@@ -40,7 +40,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "..\target\release\micyou.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\target\release\AirMic.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "binaries\micyou-cli-x86_64-pc-windows-msvc.exe"; DestDir: "{app}"; DestName: "{#MyCliExeName}"; Flags: ignoreversion
 Source: "binaries\micyou-tui-x86_64-pc-windows-msvc.exe"; DestDir: "{app}"; DestName: "{#MyTuiExeName}"; Flags: ignoreversion
 ; Newer than the copy in Windows; the speech model needs it for the graphics card.
@@ -58,8 +58,8 @@ Type: files; Name: "{autodesktop}\MicYou.lnk"
 ; Each shortcut gets its own AppUserModelID. Sharing one AUMID across GUI/CLI/TUI
 ; made Windows collapse the three shortcuts into a single Start-menu search
 ; result / taskbar identity ("overlapping" shortcuts).
-Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; AppUserModelID: "com.lanrhyme.micyou"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon; AppUserModelID: "com.lanrhyme.micyou"
+Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; AppUserModelID: "com.airmic"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon; AppUserModelID: "com.airmic"
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
@@ -121,7 +121,7 @@ procedure MarkSteamAudioPending;
 var
   PendingDir: String;
 begin
-  PendingDir := ExpandConstant('{userappdata}\micyou');
+  PendingDir := ExpandConstant('{userappdata}\AirMic');
   ForceDirectories(PendingDir);
   SaveStringToFile(PendingDir + '\steam_audio_pending',
     'restart required to configure the Steam Streaming Microphone', False);
@@ -129,7 +129,7 @@ end;
 
 procedure RemovePendingSteamAudioMarker;
 begin
-  DeleteFile(ExpandConstant('{userappdata}\micyou\steam_audio_pending'));
+  DeleteFile(ExpandConstant('{userappdata}\AirMic\steam_audio_pending'));
 end;
 
 // Per-user installs from before the all-users-only switch keep their uninstall
@@ -207,7 +207,7 @@ begin
     // Keep the script's output: without it a failed format/volume step is
     // invisible in the silent install, which made driver bugs impossible to
     // diagnose on user machines.
-    ConfigureLog := ExpandConstant('{userappdata}\micyou\steam-audio-configure.log');
+    ConfigureLog := ExpandConstant('{userappdata}\AirMic\steam-audio-configure.log');
     ForceDirectories(ExtractFileDir(ConfigureLog));
     Log('Steam Streaming Microphone configuration log: ' + ConfigureLog);
     // Right after pnputil the endpoints are still being created, so the first
@@ -245,7 +245,7 @@ procedure MarkOnboardingReset;
 var
   MarkerPath: String;
 begin
-  MarkerPath := ExpandConstant('{userappdata}\micyou\onboarding-reset');
+  MarkerPath := ExpandConstant('{userappdata}\AirMic\onboarding-reset');
   ForceDirectories(ExtractFileDir(MarkerPath));
   if SaveStringToFile(MarkerPath, '1', False) then
     Log('Onboarding reset marker written: ' + MarkerPath)

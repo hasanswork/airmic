@@ -43,7 +43,7 @@ pub fn data_dir() -> PathBuf {
         std::env::var("APPDATA")
             .map(PathBuf::from)
             .unwrap_or_else(|_| PathBuf::from("."))
-            .join("micyou")
+            .join("AirMic")
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -112,9 +112,9 @@ pub fn acquire(mode: RunMode) -> Result<(), String> {
         }
         if pid_alive(existing.pid) {
             let other = match existing.mode {
-                RunMode::Gui => "MicYou GUI",
-                RunMode::Cli => "MicYou CLI",
-                RunMode::Tui => "MicYou TUI",
+                RunMode::Gui => "AirMic GUI",
+                RunMode::Cli => "AirMic CLI",
+                RunMode::Tui => "AirMic TUI",
             };
             return Err(format!(
                 "{other} is already running (pid {})\n\

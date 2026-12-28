@@ -19,6 +19,7 @@ pub mod about;
 pub mod audio;
 pub mod mode;
 pub mod network;
+pub mod phone;
 pub mod plugins;
 pub mod server;
 pub mod theme;

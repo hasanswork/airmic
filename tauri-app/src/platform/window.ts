@@ -48,6 +48,11 @@ export function onCloseRequested(handler: () => void): Promise<UnlistenFn> {
   });
 }
 
+/** Resizes to a logical size the user may still change. */
+export function setSize(width: number, height: number): Promise<void> {
+  return getCurrentWindow().setSize(new LogicalSize(width, height));
+}
+
 /** Resizes to a fixed logical size; min = max keeps the user from resizing it. */
 export async function setFixedSize(width: number, height: number): Promise<void> {
   const win = getCurrentWindow();

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -128,6 +129,17 @@ internal fun VoiceDots(
         val board = Pitch * rows
         val top = (maxHeight - board - HeadHeight) / 2 + HeadHeight
 
+        // The cat stands on the lowest row, in the part of the board that the voice never reaches.
+        // Its picture has room around it: the cat fills 79 % of the width and ends at 92.5 % of the height.
+        val lineEnd = left + Pitch * written
+        val room = maxWidth - lineEnd - 10.dp
+        val catWidth = minOf((board + 2.dp) / 0.86f * (CAT_WIDTH / CAT_HEIGHT), room / 0.79f)
+        val catHeight = catWidth * (CAT_HEIGHT / CAT_WIDTH)
+        val catX = lineEnd + 6.dp + (room - catWidth * 0.79f) / 2 - catWidth * 0.105f
+        val catY = top + board - catHeight * 0.925f
+        val showCat = catHeight >= 60.dp
+        val dotsEnd = if (showCat) catX + catWidth * 0.06f else maxWidth
+
         Canvas(Modifier.fillMaxSize()) {
             frame // redraw on every step
             val pitch = Pitch.toPx()
@@ -135,10 +147,12 @@ internal fun VoiceDots(
             val x0 = left.toPx() + pitch / 2
             val y0 = top.toPx() + pitch / 2
             val middle = (rows - 1) / 2
-            val span = (columns - 1).coerceAtLeast(1)
+            // the searching light turns round where the dots end
+            val span = ((if (showCat) ((dotsEnd.toPx() - x0) / pitch).toInt() else columns - 1)).coerceAtLeast(1)
             val wander = if (searching) span - abs(sweep % (2 * span) - span) else -9
 
             for (col in 0 until columns) {
+                if (col >= written && x0 + col * pitch > dotsEnd.toPx()) break
                 val age = written - 1 - col
                 val loud = if (live && age in 0 until HISTORY) history.values[age] else 0f
                 // The board fades out towards both ends.
@@ -156,6 +170,7 @@ internal fun VoiceDots(
                 }
             }
         }
+        if (showCat) VoiceCat(live, searching, muted, level, Modifier.offset(catX, catY).size(catWidth, catHeight))
         if (live) {
             val lineX = left + Pitch * written - 1.dp
             Box(Modifier.offset(lineX, top - HeadHeight).width(2.dp).height(board + HeadHeight).background(c.accent))

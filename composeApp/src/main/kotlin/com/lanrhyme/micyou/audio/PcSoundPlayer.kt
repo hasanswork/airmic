@@ -17,12 +17,14 @@
 
 package com.lanrhyme.micyou.audio
 
+import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat as AndroidAudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
 import android.os.Build
+import android.os.SystemClock
 import com.lanrhyme.micyou.util.Logger
 import java.util.concurrent.LinkedBlockingDeque
 import java.util.concurrent.TimeUnit
@@ -30,8 +32,9 @@ import java.util.concurrent.TimeUnit
 /**
  * Plays 20 ms blocks of 48 kHz stereo 16-bit PCM.
  *
- * Nothing is heard unless the sound really goes to headphones: on the phone's own speaker the
- * microphone would pick it up and send the PC its own sound back.
+ * On the phone's own speaker the microphone would pick the sound up and send the PC its own sound
+ * back. So the speaker is used only when it was chosen and the microphone is muted; otherwise
+ * nothing is heard unless the sound really goes to headphones.
  */
 class PcSoundPlayer {
     private val queue = LinkedBlockingDeque<ByteArray>()
@@ -41,6 +44,22 @@ class PcSoundPlayer {
     private var released = false
     @Volatile
     private var callMode = false
+
+    @Volatile
+    private var speakerAllowed = false
+    @Volatile
+    private var speakerHeardAt = 0L
+
+    /** True while the phone's own speaker was chosen and the microphone is muted. */
+    fun setSpeakerAllowed(allowed: Boolean) {
+        speakerAllowed = allowed
+    }
+
+    /** True while the speaker plays, and until what it still held has faded from the room. */
+    fun isHeardOnSpeaker(): Boolean {
+        val at = speakerHeardAt
+        return at != 0L && SystemClock.elapsedRealtime() - at < SPEAKER_TAIL_MS
+    }
 
     /** True while the headset's microphone is open, when only call audio reaches the headset. */
     fun setCallMode(enabled: Boolean) {
@@ -73,7 +92,7 @@ class PcSoundPlayer {
         var track: AudioTrack? = null
         var trackCallMode = false
         var silence = ByteArray(0)
-        var announced: Boolean? = null
+        var announced: Route? = null
         try {
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO)
             while (!released) {
@@ -92,11 +111,26 @@ class PcSoundPlayer {
                     trackCallMode = wantedCallMode
                 }
                 val out = track ?: break
-                val audible = playsInHeadphones(out)
-                if (audible != announced) {
-                    announced = audible
-                    Logger.i(TAG, if (audible) "Playing PC sound in the headphones" else "PC sound is silent: no headphones connected")
+                val route = routeOf(out)
+                val audible = route != Route.Silent
+                if (route != announced) {
+                    if (announced == Route.Speaker) {
+                        // Drop what the speaker has not played yet: the microphone is about to open.
+                        out.pause()
+                        out.flush()
+                        out.play()
+                    }
+                    announced = route
+                    Logger.i(
+                        TAG,
+                        when (route) {
+                            Route.Headphones -> "Playing PC sound in the headphones"
+                            Route.Speaker -> "Playing PC sound on the phone's speaker"
+                            Route.Silent -> "PC sound is silent (output type ${outputType(out)}, speaker allowed: $speakerAllowed)"
+                        }
+                    )
                 }
+                if (route == Route.Speaker) speakerHeardAt = SystemClock.elapsedRealtime()
                 if (!audible && silence.size != block.size) silence = ByteArray(block.size)
                 val written = out.write(if (audible) block else silence, 0, block.size)
                 if (written < 0) {
@@ -155,11 +189,21 @@ class PcSoundPlayer {
         }
     }
 
-    private fun playsInHeadphones(track: AudioTrack): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return true
+    private enum class Route { Headphones, Speaker, Silent }
+
+    private fun routeOf(track: AudioTrack): Route {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return Route.Headphones
         // Null until the first samples arrive, so silence goes first.
-        return track.routedDevice?.type in HEADPHONE_TYPES
+        val type = outputType(track)
+        return when {
+            type in HEADPHONE_TYPES -> Route.Headphones
+            type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER && speakerAllowed -> Route.Speaker
+            else -> Route.Silent
+        }
     }
+
+    private fun outputType(track: AudioTrack): Int? =
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) null else track.routedDevice?.type
 
     companion object {
         private const val TAG = "PcSoundPlayer"
@@ -175,6 +219,16 @@ class PcSoundPlayer {
 
         private const val IDLE_WAIT_MS = 150L
         private const val CUSHION_WAIT_NS = 120_000_000L
+
+        /** Longer than the 80 ms Android holds plus the way through the speaker and the room. */
+        private const val SPEAKER_TAIL_MS = 300L
+
+        /** Whether sound would go to headphones now, so that the microphone cannot hear it. */
+        fun hasHeadphones(context: Context): Boolean {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return false
+            val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            return manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in HEADPHONE_TYPES }
+        }
 
         private val HEADPHONE_TYPES = setOf(
             AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,

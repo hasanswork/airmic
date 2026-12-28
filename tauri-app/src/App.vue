@@ -17,9 +17,11 @@ import CloseConfirmDialog from './features/window/components/CloseConfirmDialog.
 import AmIcon from './features/airmic/AmIcon.vue';
 import MicPage from './features/airmic/MicPage.vue';
 import DictationPage from './features/airmic/DictationPage.vue';
+import PhonePage from './features/airmic/PhonePage.vue';
 import SettingsPage from './features/airmic/SettingsPage.vue';
-import { DICTATION_TONE, MIC_TONE, dictationPhase, type MicPhase } from './features/airmic/phase';
+import { DICTATION_TONE, MIC_TONE, PHONE_TONE, dictationPhase, type MicPhase } from './features/airmic/phase';
 import { useDictation } from './features/airmic/useDictation';
+import { usePhone } from './features/airmic/usePhone';
 import './features/airmic/airmic.css';
 import UdpWarningDialog from './features/connection/components/UdpWarningDialog.vue';
 
@@ -102,7 +104,7 @@ onMounted(() => void win.launch());
 
 const appVersion = __APP_VERSION__;
 
-type Page = 'mic' | 'dictation' | 'settings';
+type Page = 'mic' | 'dictation' | 'phone' | 'settings';
 const page = ref<Page>('mic');
 const phase = computed<MicPhase>(() => {
   const state = server.serverState.value;
@@ -112,6 +114,13 @@ const phase = computed<MicPhase>(() => {
   return state === 'starting' ? 'starting' : 'off';
 });
 const { view: dictation, percent } = useDictation();
+const phone = usePhone(() => server.serverState.value === 'streaming');
+const phoneWindow = ref(false);
+void track(onEvent('phone-window', (open) => { phoneWindow.value = open; }));
+// Nothing left to show there.
+watch(phone.phase, (now, before) => {
+  if (before === 'live' && now === 'off' && phoneWindow.value) void command('close_phone_window');
+});
 // A blocked virtual cable does not matter to dictation: it hears the phone directly.
 const dictPhase = computed(() =>
   dictationPhase(dictation.value, server.serverState.value === 'streaming', audio.isMuted.value),
@@ -130,6 +139,10 @@ const dictPhase = computed(() =>
         <button class="nav" :class="{ on: page === 'dictation' }" :aria-current="page === 'dictation'" @click="page = 'dictation'">
           <AmIcon name="type" />
           <span><b>{{ $t('airmic.nav.dictation') }}</b><small><i class="d" :class="DICTATION_TONE[dictPhase]" />{{ $t(`airmic.dict.nav.${dictPhase}`, { percent }) }}</small></span>
+        </button>
+        <button class="nav" :class="{ on: page === 'phone' }" :aria-current="page === 'phone'" @click="page = 'phone'">
+          <AmIcon name="phone" />
+          <span><b>{{ $t('airmic.nav.phone') }}</b><small><i class="d" :class="phone.phase.value === 'off' ? '' : PHONE_TONE[phone.phase.value]" />{{ $t(`airmic.phone.nav.${phone.phase.value}`) }}</small></span>
         </button>
         <div class="sp" />
         <button class="nav" :class="{ on: page === 'settings' }" :aria-current="page === 'settings'" @click="page = 'settings'">
@@ -151,6 +164,7 @@ const dictPhase = computed(() =>
           :level="audio.audioLevel.value"
           @go-mic="page = 'mic'"
         />
+        <PhonePage v-else-if="page === 'phone'" :phone="phone" :own-window="phoneWindow" />
         <SettingsPage v-else />
       </section>
     </div>

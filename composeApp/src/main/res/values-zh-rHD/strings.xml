@@ -137,7 +137,7 @@
     <string name="firstLaunchGuideButton">让我看看使用指南</string>
     <string name="firstLaunchMessage">您似乎是第一次使用麦克风你，本应用可以将您的安卓设备通过无线保真度、蓝色牙齿或者通用串行总线式变成电脑的高质量微型电话</string>
     <string name="firstLaunchQuickStartTitle">快速入门指南标题项</string>
-    <string name="firstLaunchStep1Desc">在电脑终端下载并安装 MicYou 桌面版本项</string>
+    <string name="firstLaunchStep1Desc">在电脑终端下载并安装 AirMic 桌面版本项</string>
     <string name="firstLaunchStep1Title">1. 安装电脑终端项</string>
     <string name="firstLaunchStep2Title">2. 连接设备物件</string>
     <string name="firstLaunchStep2Desc">Wi-Fi: 输入电脑 IP 地址\nUSB: 使用 ADB 端口转发</string>
@@ -320,7 +320,7 @@
     
     <string name="errorAudioFormatNotSupported">音频格式不支持: 设备不支持 %1$s (%2$s) 格式或当前采样率 %3$dHz</string>
     <string name="errorAudioRecordInitFailed">AudioRecord 初始化失败</string>
-    <string name="errorHandshakeFailedDetailed">握手失败了：与目标设备的握手验证失败，这可能是由于版本不匹配或协议错误，请确保两端使用相同版本的 MicYou</string>
+    <string name="errorHandshakeFailedDetailed">握手失败了：与目标设备的握手验证失败，这可能是由于版本不匹配或协议错误，请确保两端使用相同版本的 AirMic</string>
     <string name="errorRecordingPermissionDenied">录音权限不足</string>
     
     

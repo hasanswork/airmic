@@ -8,6 +8,8 @@ const loadRoot: () => Promise<{ default: Component }> = hash.startsWith('#/plugi
   ? () => import("./features/plugins/components/PluginPanelWindow.vue")
   : hash === '#/overlay'
     ? () => import("./features/airmic/DictationOverlay.vue")
+  : hash === '#/phone'
+    ? () => import("./features/airmic/PhoneWindow.vue")
   : hash === '#/settings'
     ? () => import("./features/settings/components/SettingsWindow.vue")
     : () => import("./App.vue");

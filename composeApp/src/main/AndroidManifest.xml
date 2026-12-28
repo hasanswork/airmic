@@ -15,6 +15,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" tools:ignore="HighApiLevel" />
     <!-- FOREGROUND_SERVICE_MEDIA_PLAYBACK 需要 API 34+ -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" tools:ignore="HighApiLevel" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" tools:ignore="HighApiLevel" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
@@ -54,6 +55,33 @@
             android:foregroundServiceType="microphone|mediaPlayback"
             tools:targetApi="q" />
 
+
+        <!-- AirMic: the phone's screen on the PC, and the PC's mouse on the phone -->
+        <activity
+            android:name=".phone.ScreenAskActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <service
+            android:name=".phone.ScreenService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection"
+            tools:targetApi="q" />
+        <service
+            android:name=".phone.MouseService"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/mouse_service" />
+        </service>
 
         <!-- TileService 需要 API 24+，在低版本设备上不会被使用 -->
         <service

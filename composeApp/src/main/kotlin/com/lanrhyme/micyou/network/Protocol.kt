@@ -224,7 +224,7 @@ fun calculateUdpPort(tcpPort: Int): Int {
 /** 判断 MessageWrapper 是否包含控制消息（应通过 TCP 发送） */
 fun MessageWrapper.hasControlMessage(): Boolean {
     return connect != null || mute != null || ping != null || pong != null || pluginMessage != null ||
-        playback != null || micSource != null
+        playback != null || micSource != null || phoneState != null
 }
 
 @OptIn(ExperimentalSerializationApi::class)
@@ -250,7 +250,65 @@ data class MessageWrapper(
     @ProtoNumber(101)
     val playbackAudio: PlaybackAudio? = null,
     @ProtoNumber(102)
-    val micSource: MicSource? = null
+    val micSource: MicSource? = null,
+    // AirMic: the phone's screen, volume and songs, used from the PC.
+    @ProtoNumber(103)
+    val phoneCommand: PhoneCommand? = null,
+    @ProtoNumber(104)
+    val phoneState: PhoneState? = null
+)
+
+/** PC to phone: one thing to do. What [value], [x] and [y] mean depends on the action. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+class PhoneCommand(
+    @ProtoNumber(1)
+    val action: String = "",
+    /** Volume in percent, a port, on or off, or thousandths of the screen for the wheel. */
+    @ProtoNumber(2)
+    val value: Int = 0,
+    /** A place on the screen, from 0 to 1. */
+    @ProtoNumber(3)
+    val x: Float = 0f,
+    @ProtoNumber(4)
+    val y: Float = 0f,
+    @ProtoNumber(5)
+    val token: ByteArray = ByteArray(0),
+    /** With the picture: the sound goes to the PC too, and the phone goes black. */
+    @ProtoNumber(6)
+    val away: Boolean = false
+)
+
+/** Phone to PC, at the start and at every change. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class PhoneState(
+    /** Percent; 0 when muted. */
+    @ProtoNumber(1)
+    val volume: Int = 0,
+    @ProtoNumber(2)
+    val playing: Boolean = false,
+    /** 0 not shown, 1 waiting for the answer on the phone, 2 shown. */
+    @ProtoNumber(3)
+    val screen: Int = 0,
+    /** The PC's mouse was allowed on this phone. */
+    @ProtoNumber(4)
+    val mouse: Boolean = false,
+    /** Why the screen is not shown: refused, failed, openapp, or empty. */
+    @ProtoNumber(5)
+    val note: String = "",
+    /** The phone's sound is heard on the PC and not on the phone. */
+    @ProtoNumber(6)
+    val sound: Boolean = false,
+    /** The phone's own screen: 0 as always, 1 dimmed, 2 black. */
+    @ProtoNumber(7)
+    val dark: Int = 0,
+    /** Turned to landscape by the PC. */
+    @ProtoNumber(8)
+    val landscape: Boolean = false,
+    /** Steps of the volume keys, counted while the PC has the sound. */
+    @ProtoNumber(9)
+    val turns: Int = 0
 )
 
 /** Phone to PC: the microphone now in use. PC to phone: ask the phone to change it. */

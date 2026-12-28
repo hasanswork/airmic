@@ -277,6 +277,13 @@ pub async fn open_settings_window(app: AppHandle, title: String) -> Result<(), S
     Ok(())
 }
 
+/// A second start of AirMic ends here: the first one shows itself.
+pub fn bring_to_front(app: &AppHandle) {
+    if let Err(e) = show_main_window(app.clone()) {
+        log::warn!("the window cannot be shown: {e}");
+    }
+}
+
 #[tauri::command]
 pub fn show_main_window(app: AppHandle) -> Result<(), String> {
     let win = main_window(&app)?;

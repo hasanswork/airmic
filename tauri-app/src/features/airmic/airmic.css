@@ -101,3 +101,45 @@ button.k:disabled{opacity:.55}button.k:disabled:hover{filter:none}
 .ask label{display:flex;align-items:center;gap:8px;margin-top:14px;color:var(--dim);font-size:13px;cursor:pointer}.ask input{accent-color:var(--blue);width:15px;height:15px}
 }
 @media (prefers-reduced-motion:reduce){.airmic .spin{animation-duration:4s}.airmic .meter i{transition:none}}
+
+/* the Phone page: its picture beside the controls, or above them when the phone lies on its side */
+.airmic{
+.ph{flex:1;display:flex;gap:26px;padding:26px 30px 24px;min-height:0}
+.pic{flex:none;width:239px;min-height:0}
+.side{flex:1;min-width:0;display:flex;flex-direction:column;gap:11px;padding-top:14px}
+.two{display:flex;flex-direction:column;gap:11px}
+.asleep{opacity:.5}
+.ph.wide{flex-direction:column;gap:12px;padding:40px 30px 20px}
+.ph.wide .pic{width:100%;height:263px}
+.ph.wide .side{padding:0;gap:10px}
+.ph.wide h3{display:none}
+.ph.wide .state{position:absolute;top:12px;left:30px}
+.ph.wide .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ph.wide .list small:not(.todo){display:none}
+.empty{width:100%;height:100%;border-radius:22px;background:var(--well);box-shadow:inset 0 1px 2px var(--wellShade);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px;color:var(--dim);font-size:13.5px}
+.empty>svg{width:34px;height:34px}.empty .btn{color:var(--ink)}.empty .btn.p{color:#fff}
+.phone-place{width:100%;height:100%;min-height:0;display:grid;place-items:center;position:relative;overflow:hidden}
+.phone-place canvas{display:block;border-radius:18px;background:#000;touch-action:none}
+.phone-place canvas.usable{cursor:pointer}
+.phone-place .oops{position:absolute;inset:auto 12px 40%}
+.vol{gap:9px}
+.vline{display:flex;align-items:center;gap:12px;width:100%}.vline svg{width:20px;height:20px}
+.vline output{min-width:42px;text-align:right;font-weight:650;font-variant-numeric:tabular-nums}
+.ib{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;flex:none}.ib:not(:disabled):hover{background:var(--line)}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:26px;background:none;cursor:pointer}
+input[type=range]:disabled{cursor:default}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--blue) var(--p),var(--well) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+input[type=range]:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:6px}
+.media{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px}
+.navs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.media button,.navs button{min-height:46px;border-radius:12px;background:linear-gradient(var(--key2),var(--key));box-shadow:inset 0 1px 0 var(--edge),0 1px 3px rgba(0,0,0,.18);display:grid;place-items:center}
+.media button:not(:disabled):hover,.navs button:hover{filter:brightness(1.07)}.media button:not(:disabled):active,.navs button:active{transform:translateY(1px)}
+.media svg{width:21px;height:21px}
+.navs button{min-height:36px}.navs svg{width:18px;height:18px;color:var(--dim)}
+.foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+.todo{color:var(--amber);display:block}
+}
+.airmic.phone-window{height:100vh;display:flex;flex-direction:column;background:#000;
+.phone-place{flex:1}.phone-place canvas{border-radius:0}
+.navs{gap:0;grid-template-columns:repeat(4,1fr);background:var(--side)}.navs button{height:40px;border-radius:0;box-shadow:none;background:none}.navs button:hover{background:var(--line)}}

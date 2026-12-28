@@ -21,6 +21,13 @@ Both files are on the [Releases](https://github.com/hasanswork/airmic/releases/l
 1. For a headset, connect it in Android's Bluetooth settings with **Phone calls** turned on.
 2. Install the AirMic APK, pick your PC and connect.
 3. **Headphone** uses the headset's microphone. **Music** uses the phone's own, so sound in the headphones keeps its normal quality.
+4. **PC sound** plays what the PC is playing, in the **Headphones** or on the phone's **Speaker**. The speaker plays only while you are muted, so that the PC does not hear itself.
+
+## Phone
+
+**Phone** in the Windows app shows the phone's screen, upright or sideways, in AirMic or in a window of its own. While it is shown, the phone's own screen is black and its sound plays on the PC, or stays in the headphones when some are connected to the phone. The page also sets the volume (or turn the mouse wheel over it, one step per notch) and has previous, play and next for its music. Android asks each time before the screen is shown. With **Use the mouse** on you can click and scroll on the picture. **Landscape** turns the phone sideways, also in apps that are always upright. The mouse, the black screen and this button need AirMic turned on once in the phone's Accessibility settings. Phones that do not allow a black screen are dimmed instead, and apps that do not let their sound be taken keep playing on the phone. Sound on the PC needs Android 10 or newer.
+
+The picture goes straight from the phone to the PC over your own Wi-Fi and is not encrypted, like the voice. It needs AirMic 1.9 on the phone and 1.6 on the PC.
 
 ## Dictation
 
@@ -37,9 +44,9 @@ Both files are on the [Releases](https://github.com/hasanswork/airmic/releases/l
 
 - Headset microphone on Android that never falls back to the phone's microphone, with **Headphone** and **Music** buttons on the phone and on the PC.
 - New name, icon and screens on both apps; saved PCs on the phone.
-- Black AMOLED look on the phone, with a landscape layout for a stand and the voice shown on a board of dots.
+- Black AMOLED look on the phone, with a landscape layout for a stand (turn the phone, or tap **Full screen**) and the voice shown on a board of dots.
 - Dictation on Windows (`tauri-app/crates/micyou-speech`, `tauri-app/src-tauri/src/dictation.rs`).
-- Separate Android app ID (`com.lanrhyme.micyou.bt`). No in-app update check on the phone.
+- Own app ID on both (`com.airmic`). AirMic for Windows is installed as `AirMic.exe`, takes over the settings and speech models of earlier versions, and runs only once. No in-app update check on the phone.
 - Own GitHub Actions workflow in place of the upstream ones; builds fetch libraries from Google and Maven Central directly.
 
 ## Credits and license

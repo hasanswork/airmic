@@ -16,6 +16,8 @@
 //! Forwards core server events to the webview.
 
 use micyou_core::events::{AecStatus, DownloadProgress, PlaybackStatus, ServerEvents, SpectrumPayload};
+use micyou_core::server::phone_screen::PhoneStatus;
+use micyou_core::server::ServerState;
 use micyou_core::stats::AudioMetrics;
 use micyou_core::transport::tcp::DeviceInfo;
 use serde::Serialize;
@@ -36,6 +38,9 @@ impl ServerEvents for TauriEventSink {
         self.emit("device-connected", info);
     }
     fn device_disconnected(&self) {
+        if let Some(state) = self.0.try_state::<ServerState>() {
+            state.phone_screen.set_status(None);
+        }
         self.emit("device-disconnected", ());
     }
     fn audio_metrics(&self, metrics: AudioMetrics) {
@@ -78,6 +83,12 @@ impl ServerEvents for TauriEventSink {
     }
     fn mic_source_changed(&self, headset: bool) {
         self.emit("mic-source-changed", headset);
+    }
+    fn phone_status_changed(&self, status: PhoneStatus) {
+        if let Some(state) = self.0.try_state::<ServerState>() {
+            state.phone_screen.set_status(Some(status));
+            self.emit("phone-status", state.phone_screen.status());
+        }
     }
     fn playback_changed(&self, status: PlaybackStatus) {
         self.emit("playback-changed", status);

@@ -1,4 +1,4 @@
-import { invoke } from '@tauri-apps/api/core';
+import { Channel, invoke } from '@tauri-apps/api/core';
 import type {
   AecStatus,
   AudioDspSettings,
@@ -12,6 +12,7 @@ import type {
   ModeStatus,
   NetworkInfo,
   NetworkInterfaceInfo,
+  PhoneStatus,
   PipeWireStatus,
   PluginPreview,
   PluginSyncStatus,
@@ -56,6 +57,16 @@ export interface Commands {
   download_dictation_model: { args: { model: DictationModel; gpu: boolean }; result: void };
   cancel_dictation_download: { args: NoArgs; result: void };
   capture_dictation_key: { args: { on: boolean }; result: void };
+
+  // The phone's screen, volume and songs
+  get_phone_status: { args: NoArgs; result: PhoneStatus | null };
+  phone_command: { args: { action: string; value?: number; x?: number; y?: number }; result: void };
+  show_phone_screen: { args: NoArgs; result: void };
+  stop_phone_screen: { args: NoArgs; result: void };
+  watch_phone_screen: { args: { packets: Channel<ArrayBuffer> }; result: number };
+  unwatch_phone_screen: { args: { id: number }; result: void };
+  open_phone_window: { args: { title: string; width: number; height: number }; result: void };
+  close_phone_window: { args: NoArgs; result: void };
 
   // Audio devices and DSP
   get_audio_devices: { args: NoArgs; result: string[] };
@@ -155,6 +166,13 @@ export interface Commands {
   set_app_menu: { args: { menu: MenuNode[] }; result: void };
   apply_macos_window_layout: { args: { mode: 'full' | 'pocket' }; result: void };
   set_dock_badge: { args: { label: string | null }; result: void };
+}
+
+/** A stream of raw data from a backend command. */
+export function openChannel(onData: (data: ArrayBuffer) => void): Channel<ArrayBuffer> {
+  const channel = new Channel<ArrayBuffer>();
+  channel.onmessage = onData;
+  return channel;
 }
 
 export type CommandName = keyof Commands;

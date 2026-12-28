@@ -17,6 +17,7 @@ package com.lanrhyme.micyou.audio
 import com.lanrhyme.micyou.R
 
 import android.content.Intent
+import com.lanrhyme.micyou.phone.PhoneRemote
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Build
@@ -382,8 +383,43 @@ class AudioEngine constructor() {
     private val _pcSoundEnabled = MutableStateFlow(false)
     val pcSoundEnabled: Flow<Boolean> = _pcSoundEnabled
 
+    // AirMic: PC sound may come out of the phone's own speaker, which needs the microphone muted.
+    private val _pcSoundOnSpeaker = MutableStateFlow(false)
+    val pcSoundOnSpeaker: Flow<Boolean> = _pcSoundOnSpeaker
+
+    /** The mute was set for the speaker, not by the user, so leaving the speaker takes it back. */
+    @Volatile
+    private var mutedForSpeaker = false
+
+    fun setPcSoundOnSpeaker(onSpeaker: Boolean) {
+        _pcSoundOnSpeaker.value = onSpeaker
+        updateSpeakerMute()
+    }
+
+    private fun updateSpeakerMute() {
+        if (_pcSoundEnabled.value && _pcSoundOnSpeaker.value) {
+            // With headphones the sound goes there, and the microphone can stay on.
+            val headphones = ContextHelper.getContext()?.let { PcSoundPlayer.hasHeadphones(it) } == true
+            if (!_isMuted.value && !headphones) {
+                applyMute(true)
+                mutedForSpeaker = true
+            }
+        } else if (mutedForSpeaker) {
+            applyMute(false)
+        }
+    }
+
+    private fun applyMute(muted: Boolean) {
+        mutedForSpeaker = false
+        _isMuted.value = muted
+        if (_state.value == StreamState.Streaming || _state.value == StreamState.Connecting) {
+            sendChannel?.trySend(MessageWrapper(mute = MuteMessage(muted)))
+        }
+    }
+
     fun setPcSoundEnabled(enabled: Boolean) {
         _pcSoundEnabled.value = enabled
+        updateSpeakerMute()
         if (_state.value == StreamState.Streaming) {
             sendChannel?.trySend(MessageWrapper(playback = PlaybackControl(enabled)))
         }
@@ -837,6 +873,7 @@ class AudioEngine constructor() {
                                             try {
                                                 val wrapper = proto.decodeFromByteArray(MessageWrapper.serializer(), packetBytes)
                                                 if (wrapper.mute != null) {
+                                                    mutedForSpeaker = false
                                                     _isMuted.value = wrapper.mute.isMuted
                                                     Logger.i("AudioEngine", "Received Mute Command: ${wrapper.mute.isMuted}")
                                                 }
@@ -858,6 +895,8 @@ class AudioEngine constructor() {
                                                     Logger.i("AudioEngine", "PC asked for the ${if (request.headset) "headset" else "phone"} microphone")
                                                     _micSourceRequests.tryEmit(request.headset)
                                                 }
+
+                                                wrapper.phoneCommand?.let { PhoneRemote.onCommand(it, targetIp) }
 
                                                 wrapper.pluginMessage?.let { pm ->
                                                     _pluginMessages.tryEmit(pm)
@@ -886,6 +925,7 @@ class AudioEngine constructor() {
                         if (_pcSoundEnabled.value) {
                             channel.send(MessageWrapper(playback = PlaybackControl(true)))
                         }
+                        PhoneRemote.attach(channel) { state -> channel.trySend(MessageWrapper(phoneState = state)) }
                         // Size raw PCM so the custom header plus worst-case protobuf/FEC metadata stays <= 1472 bytes.
                         val udpSafePayloadSize = UDP_PCM_PAYLOAD_SIZE
                         val bytesPerSample = resolvedAudioFormat.bytesPerSample
@@ -1102,7 +1142,8 @@ class AudioEngine constructor() {
                                 _audioLevels.value = levelData.rms
                                 _audioLevelData.value = levelData
 
-                                if (!_isMuted.value && bluetoothAudioReady) {
+                                pcSound.setSpeakerAllowed(_pcSoundOnSpeaker.value && _isMuted.value)
+                                if (!_isMuted.value && bluetoothAudioReady && !pcSound.isHeardOnSpeaker()) {
                                     // 把采集到的 PCM（8bit/16bit/float）统一转成 16-bit Short 并累积。
                                     val shortsIn = convertPcmToShort(audioData, resolvedAudioFormat.captureFormat, pcmShortBuf)
                                     var idx = 0
@@ -1256,6 +1297,7 @@ class AudioEngine constructor() {
                             Logger.w("AudioEngine", "Failed to release audio effects: ${e.message}")
                         }
 
+                        PhoneRemote.detach(channel)
                         startStopMutex.withLock {
                             if (sendChannel === channel) sendChannel = null
                             if (activeRecorder === recorderToRelease) activeRecorder = null
@@ -1692,6 +1734,7 @@ class AudioEngine constructor() {
     }
 
     suspend fun setMute(muted: Boolean) {
+        mutedForSpeaker = false
         _isMuted.value = muted
         if (_state.value == StreamState.Streaming || _state.value == StreamState.Connecting) {
              try {

@@ -24,7 +24,7 @@ pub fn config_dir() -> PathBuf {
     #[cfg(target_os = "windows")]
     {
         if let Some(appdata) = std::env::var_os("APPDATA") {
-            return PathBuf::from(appdata).join("micyou");
+            return PathBuf::from(appdata).join("AirMic");
         }
     }
     if let Some(xdg) = std::env::var_os("XDG_CONFIG_HOME") {

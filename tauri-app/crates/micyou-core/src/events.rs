@@ -40,6 +40,8 @@ pub trait ServerEvents: Send + Sync + 'static {
     fn playback_changed(&self, _status: PlaybackStatus) {}
     /// MicYou BT: the phone now uses its headset's microphone (true) or its own.
     fn mic_source_changed(&self, _headset: bool) {}
+    /// AirMic: the phone's volume, songs or screen changed.
+    fn phone_status_changed(&self, _status: crate::server::phone_screen::PhoneStatus) {}
 }
 
 #[derive(serde::Serialize, Clone, Debug, Default)]

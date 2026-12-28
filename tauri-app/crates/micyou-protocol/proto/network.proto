@@ -20,6 +20,32 @@ message MessageWrapper {
     PlaybackControl playback = 100;
     PlaybackAudio playbackAudio = 101;
     MicSource micSource = 102;
+    // AirMic: the phone's screen, volume and songs, used from the PC.
+    PhoneCommand phoneCommand = 103;
+    PhoneState phoneState = 104;
+}
+
+// PC to phone: one thing to do. What value, x and y mean depends on the action.
+message PhoneCommand {
+    string action = 1;
+    int32 value = 2;        // volume in percent, a port, on or off, or thousandths of the screen
+    float x = 3;            // a place on the screen, from 0 to 1
+    float y = 4;
+    bytes token = 5;        // the one-time key for the picture's own connection
+    bool away = 6;          // with the picture: the sound comes too, and the phone goes black
+}
+
+// Phone to PC, at the start and at every change.
+message PhoneState {
+    int32 volume = 1;       // percent, 0 when muted
+    bool playing = 2;
+    int32 screen = 3;       // 0 not shown, 1 waiting for the answer on the phone, 2 shown
+    bool mouse = 4;         // the PC's mouse was allowed on the phone
+    string note = 5;        // why the screen is not shown: refused, failed, openapp, or empty
+    bool sound = 6;         // the phone's sound is heard on the PC and not on the phone
+    int32 dark = 7;         // the phone's own screen: 0 as always, 1 dimmed, 2 black
+    bool landscape = 8;     // turned to landscape by the PC
+    int32 turns = 9;        // steps of the phone's volume keys while the PC has its sound
 }
 
 // Phone to PC: the microphone now in use. PC to phone: ask the phone to change it.

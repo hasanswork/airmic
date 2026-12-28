@@ -19,6 +19,8 @@
 mod audio_pipeline;
 pub mod lifecycle;
 pub mod output;
+pub mod phone_screen;
+pub mod phone_sound;
 pub mod service;
 pub mod voice_tap;
 
@@ -60,6 +62,8 @@ pub struct ServerState {
     pub audio_output: Arc<AudioOutputHandle>,
     /// The phone's voice, for dictation.
     pub voice_tap: Arc<voice_tap::VoiceTap>,
+    /// The phone's screen, for the window that shows it.
+    pub phone_screen: Arc<phone_screen::PhoneScreen>,
     pub plugins: Arc<PluginHost>,
     #[cfg(feature = "web-server")]
     pub web_server: Arc<Mutex<Option<crate::transport::web::WebServer>>>,
@@ -110,6 +114,7 @@ impl ServerState {
             active_audio_session,
             audio_output,
             voice_tap: Arc::default(),
+            phone_screen: Arc::default(),
             plugins,
             #[cfg(feature = "web-server")]
             web_server,

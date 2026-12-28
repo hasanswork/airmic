@@ -27,6 +27,8 @@ mod kwin_effects;
 mod macos_dock;
 mod macos_window;
 mod menubar;
+#[cfg(any(windows, test))]
+mod moved;
 mod tray;
 mod window;
 
@@ -60,6 +62,9 @@ fn configure_renderer() {
 fn main() {
     #[cfg(target_os = "linux")]
     configure_renderer();
+
+    #[cfg(windows)]
+    moved::bring_settings();
 
     app::run()
 }

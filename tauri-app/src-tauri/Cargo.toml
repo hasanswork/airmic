@@ -1,13 +1,13 @@
 [package]
 name = "micyou-app"
 version = "2.2.3"
-description = "MicYou - Turn your Android device into a high-quality PC microphone"
+description = "AirMic"
 authors.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "micyou"
+name = "AirMic"
 path = "src/main.rs"
 
 [features]
@@ -31,6 +31,7 @@ tauri-plugin-global-shortcut = "2"
 tauri-plugin-log = "2.8.0"
 tauri-plugin-notification = "2.3.3"
 tauri-plugin-opener = "2"
+tauri-plugin-single-instance = "2"
 
 log.workspace = true
 serde.workspace = true

@@ -35,6 +35,7 @@ class MicYouApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        com.lanrhyme.micyou.phone.PhoneSound.recover(this)
         // 安装全局未捕获异常处理器
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->

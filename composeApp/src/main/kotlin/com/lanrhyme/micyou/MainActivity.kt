@@ -43,6 +43,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lanrhyme.micyou.ui.background.BackgroundImagePicker
 import com.lanrhyme.micyou.audio.AudioEngine
+import com.lanrhyme.micyou.phone.PhoneRemote
 import com.lanrhyme.micyou.service.AudioService
 import com.lanrhyme.micyou.ui.dialog.getRequiredPermissions
 import com.lanrhyme.micyou.ui.dialog.hasAllRequiredPermissions
@@ -289,6 +290,16 @@ class MainActivity : ComponentActivity() {
                 isPermissionDialogDismissed = isPermissionDialogDismissed
             )
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        PhoneRemote.appVisible = true
+    }
+
+    override fun onStop() {
+        PhoneRemote.appVisible = false
+        super.onStop()
     }
 
     companion object {

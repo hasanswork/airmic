@@ -344,3 +344,21 @@ export interface BlurRect {
   height: number;
   radius: number;
 }
+
+export interface PhoneStatus {
+  /** Percent; 0 when muted. */
+  volume: number;
+  playing: boolean;
+  /** 0 not shown, 1 waiting for the answer on the phone, 2 shown. */
+  screen: 0 | 1 | 2;
+  /** The phone allows the mouse. */
+  mouse: boolean;
+  /** Why the screen is not shown. */
+  note: '' | 'refused' | 'failed' | 'openapp';
+  /** The phone's sound is played on this PC; the volume is then this PC's. */
+  sound: boolean;
+  /** The phone's own screen: 0 as always, 1 dimmed, 2 black. */
+  dark: 0 | 1 | 2;
+  /** Turned to landscape from here. */
+  landscape: boolean;
+}

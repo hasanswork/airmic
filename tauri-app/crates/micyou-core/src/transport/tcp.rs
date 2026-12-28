@@ -127,9 +127,9 @@ impl ClientPlatform {
     /// Label shown by the CLI and TUI and passed to plugins.
     pub fn device_label(self) -> &'static str {
         match self {
-            Self::Android => "MicYou Android",
-            Self::Ios => "MicYou iOS",
-            Self::Unknown => "MicYou Mobile",
+            Self::Android => "Android phone",
+            Self::Ios => "iPhone",
+            Self::Unknown => "Phone",
         }
     }
 }
@@ -774,6 +774,19 @@ async fn handle_client(
                     if source.headset { "headset's" } else { "own" }
                 );
                 events.mic_source_changed(source.headset);
+            }
+            if let Some(state) = message.phone_state.as_ref() {
+                events.phone_status_changed(crate::server::phone_screen::PhoneStatus {
+                    volume: state.volume,
+                    playing: state.playing,
+                    screen: state.screen,
+                    mouse: state.mouse,
+                    note: state.note.clone(),
+                    sound: state.sound,
+                    dark: state.dark,
+                    landscape: state.landscape,
+                    turns: state.turns,
+                });
             }
             if let Some(request) = message.playback.as_ref() {
                 if !request.enabled {

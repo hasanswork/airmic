@@ -72,7 +72,8 @@ data class AudioStreamUiState(
     val showUdpWarningDialog: Boolean = false,
 
     val androidAudioSourceName: String = "Mic",
-    val pcSoundEnabled: Boolean = false
+    val pcSoundEnabled: Boolean = false,
+    val pcSoundOnSpeaker: Boolean = false
 )
 
 class AudioStreamViewModel : ViewModel() {
@@ -155,6 +156,7 @@ class AudioStreamViewModel : ViewModel() {
     val savedAndroidAudioSourceName = settings.getString("android_audio_source", "Mic")
     // The engine starts on the phone mic, so it must be told about a saved choice.
     _audioEngine.setAudioSource(savedAndroidAudioSourceName)
+    _audioEngine.setPcSoundOnSpeaker(settings.getBoolean("pc_sound_speaker", false))
     _audioEngine.setPcSoundEnabled(settings.getBoolean("pc_sound", false))
     val savedIsAutoConfig = settings.getBoolean("is_auto_config", true)
 
@@ -228,6 +230,13 @@ class AudioStreamViewModel : ViewModel() {
         }
 
         // Changed here or from the PC
+        auxiliaryScope.launch {
+            _audioEngine.pcSoundOnSpeaker.collect { onSpeaker ->
+                _uiState.update { it.copy(pcSoundOnSpeaker = onSpeaker) }
+                settings.putBoolean("pc_sound_speaker", onSpeaker)
+            }
+        }
+
         auxiliaryScope.launch {
             _audioEngine.pcSoundEnabled.collect { enabled ->
                 _uiState.update { it.copy(pcSoundEnabled = enabled) }
@@ -503,7 +512,12 @@ class AudioStreamViewModel : ViewModel() {
         _audioEngine.setAudioSource(sourceName)
     }
 
-    fun togglePcSound() = _audioEngine.setPcSoundEnabled(!_uiState.value.pcSoundEnabled)
+    fun turnPcSoundOff() = _audioEngine.setPcSoundEnabled(false)
+
+    fun playPcSound(onSpeaker: Boolean) {
+        _audioEngine.setPcSoundOnSpeaker(onSpeaker)
+        if (!_uiState.value.pcSoundEnabled) _audioEngine.setPcSoundEnabled(true)
+    }
 
     fun setAutoConfig(enabled: Boolean) {
         _uiState.update { it.copy(isAutoConfig = enabled) }

@@ -23,7 +23,7 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          "version=1.3.0" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "version=1.6.0" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: tauri-app/package.json
@@ -82,13 +82,13 @@ jobs:
         shell: pwsh
         run: |
           Start-Process (Get-ChildItem out/*.exe) -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
-          $dir = "${env:ProgramFiles(x86)}/MicYou"
+          $dir = "${env:ProgramFiles(x86)}/AirMic"
           Get-ChildItem $dir | Format-Table Name, Length
-          $m = "$env:LOCALAPPDATA/com.lanrhyme.micyou/speech-model-v2"
+          $m = "$env:LOCALAPPDATA/com.airmic/speech-model-v2"
           New-Item -ItemType Directory -Force $m | Out-Null
           $base = "https://huggingface.co/istupakov/parakeet-tdt-0.6b-v2-onnx/resolve/13288b36e8b7a7e90d46f10cae60d9c5ec7b1d45"
           foreach ($f in "vocab.txt","nemo128.onnx","decoder_joint-model.int8.onnx","encoder-model.int8.onnx") { curl.exe -sSfL --retry 3 -o "$m/$f" "$base/$f" }
-          $app = Start-Process "$dir/micyou.exe" -PassThru
+          $app = Start-Process "$dir/AirMic.exe" -PassThru
           Start-Sleep 25
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds

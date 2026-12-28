@@ -832,7 +832,8 @@
       "starting": "Starting",
       "waiting": "Waiting",
       "live": "Live",
-      "blocked": "Blocked"
+      "blocked": "Blocked",
+      "phone": "Phone"
     },
     "address": "This PC: {ip}, port {port}",
     "connected": "Phone connected over this Wi-Fi",
@@ -950,6 +951,66 @@
         "typeFailed": "Could not type here. The text is copied",
         "downloadFailed": "The download stopped. Try again to continue it"
       }
+    },
+    "phone": {
+      "title": "Phone",
+      "picture": "Your phone's screen",
+      "nav": {
+        "none": "Not connected",
+        "old": "Update needed",
+        "off": "Picture off",
+        "ask": "Waiting",
+        "live": "Showing"
+      },
+      "state": {
+        "none": "Not connected",
+        "old": "Update needed",
+        "off": "Connected",
+        "ask": "Waiting",
+        "live": "Showing"
+      },
+      "head": {
+        "none": "No phone connected",
+        "old": "Update AirMic on the phone",
+        "off": "Your phone, on this PC",
+        "ask": "Allow it on the phone",
+        "live": "Your phone, on this PC"
+      },
+      "noneHint": "Open AirMic on the phone to connect it.",
+      "oldHint": "This page needs AirMic 1.8 or newer on the phone.",
+      "show": "Show my phone",
+      "askHint": "On the phone, tap Start. If nothing appears there, tap AirMic's notification.",
+      "cancel": "Cancel",
+      "note": {
+        "refused": "It was not allowed on the phone.",
+        "failed": "The phone could not show its screen. Try again.",
+        "openapp": "Open AirMic on the phone, then try again."
+      },
+      "cannotShow": "The picture cannot be shown. Trying again…",
+      "volume": "Phone volume",
+      "volumeHere": "Phone sound, on this PC",
+      "dimmed": "The phone is dimmed",
+      "dimmedHint": "It does not allow a black screen",
+      "lit": "The phone's own screen is on",
+      "litHint": "To make it black: on the phone, Accessibility, AirMic, turn it on.",
+      "setUp": "Set up",
+      "mute": "Mute",
+      "previous": "Previous song",
+      "play": "Play or pause",
+      "next": "Next song",
+      "mouse": "Use the mouse",
+      "mouseHint": "Click and scroll on the picture",
+      "mouseSetup": "On the phone: Accessibility, AirMic, turn it on. Greyed out? See Settings in AirMic there.",
+      "back": "Back",
+      "home": "Home",
+      "recents": "Recent apps",
+      "landscape": "Landscape",
+      "upright": "Upright",
+      "ownWindow": "Own window",
+      "backHere": "Back in here",
+      "stop": "Stop showing",
+      "elsewhere": "Shown in its own window.",
+      "bringBack": "Bring it back"
     }
   }
 }

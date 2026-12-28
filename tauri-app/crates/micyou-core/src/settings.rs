@@ -216,6 +216,30 @@ impl Controls {
             .map_err(|e| e.to_string())
     }
 
+    /// AirMic: one command for the phone. Never waits: a full queue means the link is
+    /// stuck, and a late touch is worse than none.
+    pub fn send_phone(&self, command: micyou_protocol::micyou::PhoneCommand) -> Result<(), String> {
+        // Others hold the lock for a moment only; a lost "up" would leave a finger down.
+        let mut tries = 0;
+        let connection = loop {
+            match self.active_connection.try_lock() {
+                Ok(connection) => break connection,
+                Err(_) if tries < 50 => tries += 1,
+                Err(_) => return Err("the phone is connecting".into()),
+            }
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        };
+        connection
+            .as_ref()
+            .ok_or("no phone is connected")?
+            .sender
+            .try_send(MessageWrapper {
+                phone_command: Some(command),
+                ..Default::default()
+            })
+            .map_err(|e| e.to_string())
+    }
+
     pub fn is_monitoring(&self) -> bool {
         self.is_monitoring.load(Ordering::Relaxed)
     }

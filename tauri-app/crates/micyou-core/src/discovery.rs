@@ -88,7 +88,7 @@ impl NetworkManager {
         let host_name = hostname::get()?
             .into_string()
             .unwrap_or_else(|_| "UnknownHost".to_string());
-        let instance_name = format!("MicYou ({})", host_name);
+        let instance_name = format!("AirMic ({})", host_name);
 
         let local_ip = Self::mdns_advertise_ip(bind_address);
 

@@ -33,6 +33,8 @@ export const ICONS = {
   pin: ['0 0 24 24', '<path d="M9 3.500h6l-1 6 3.500 3.500v2h-11v-2L10 9.500zM12 15v6"/>'],
   small: ['0 0 24 24', '<rect x="3" y="4.500" width="18" height="15" rx="2.500"/><rect x="12" y="12" width="6.500" height="5" rx="1" fill="currentColor" stroke="none"/>'],
   grow: ['0 0 24 24', '<path d="M13.500 5H19v5.500M19 5l-6 6M10.500 19H5v-5.500M5 19l6-6"/>'],
+  full: ['0 0 24 24', '<path d="M4.500 9V4.500H9M15 4.500h4.500V9M19.500 15v4.500H15M9 19.500H4.500V15"/>'],
+  unfull: ['0 0 24 24', '<path d="M9 4.500V9H4.500M19.500 9H15V4.500M15 19.500V15h4.500M4.500 15H9v4.500"/>'],
   mouse: ['0 0 24 24', '<path d="M6 4l12 7-5.200 1.600L10.500 18z"/>'],
 } as const;
 

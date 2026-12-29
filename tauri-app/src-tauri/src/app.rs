@@ -197,7 +197,7 @@ pub fn run() {
             commands::phone::unwatch_phone_screen,
             commands::phone::open_phone_window,
             commands::phone::close_phone_window,
-            commands::phone::size_phone_window,
+            commands::phone::size_window,
             commands::phone::pin_phone_window,
             commands::server::get_output_ready,
             commands::server::repair_audio,

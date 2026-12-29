@@ -21,6 +21,7 @@ use micyou_core::server::ServerState;
 use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::window::Color;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, PhysicalSize, State, WebviewWindow, WindowEvent};
+use std::collections::BTreeMap;
 use std::sync::Mutex;
 
 const WINDOW: &str = "phone";
@@ -99,7 +100,7 @@ pub async fn open_phone_window(app: AppHandle, title: String, width: f64, height
         .background_color(Color(0, 0, 0, 255))
         .build()
         .map_err(|e| e.to_string())?;
-    *PLACE_BEFORE.lock().unwrap() = None;
+    PLACES_BEFORE.lock().unwrap().remove(WINDOW);
     let _ = app.emit("phone-window", true);
     let handle = app.clone();
     window.on_window_event(move |event| {
@@ -118,8 +119,8 @@ pub async fn close_phone_window(app: AppHandle) -> Result<(), String> {
     }
 }
 
-/// Where the window was before it was made small; set exactly while it is small.
-static PLACE_BEFORE: Mutex<Option<PhysicalPosition<i32>>> = Mutex::new(None);
+/// Where each window was before it was made small; set exactly while it is small.
+static PLACES_BEFORE: Mutex<BTreeMap<&str, PhysicalPosition<i32>>> = Mutex::new(BTreeMap::new());
 
 type Area = (i32, i32, i32, i32);
 
@@ -129,19 +130,21 @@ fn inside(corner: (i32, i32), size: (i32, i32), area: Area) -> (i32, i32) {
     (fit(corner.0, size.0, area.0, area.2), fit(corner.1, size.1, area.1, area.3))
 }
 
-/// Sizes the phone's window. Small, it goes to the lower right corner and stays above every
+/// Sizes AirMic's window or the phone's. Small, it goes to the lower right corner and stays above every
 /// other window; large again, it returns to its place. It never ends up outside the screen.
 #[tauri::command]
-pub async fn size_phone_window(
+pub async fn size_window(
     window: WebviewWindow,
     width: f64,
     height: f64,
     small: bool,
     pinned: bool,
 ) -> Result<(), String> {
-    if window.label() != WINDOW {
-        return Err("only the phone's window".into());
-    }
+    let (label, least) = match window.label() {
+        WINDOW => (WINDOW, Some(200.0)),
+        "main" => ("main", None),
+        _ => return Err("not a window that has a small size".into()),
+    };
     let text = |e: tauri::Error| e.to_string();
     let scale = window.scale_factor().map_err(text)?;
     let new: PhysicalSize<i32> = LogicalSize::new(width, height).to_physical(scale);
@@ -152,17 +155,17 @@ pub async fn size_phone_window(
         (area.position.x, area.position.y, area.size.width as i32, area.size.height as i32)
     });
     let corner = {
-        let mut before = PLACE_BEFORE.lock().unwrap();
-        match (small, *before) {
+        let mut before = PLACES_BEFORE.lock().unwrap();
+        match (small, before.get(label).copied()) {
             (true, None) => {
-                *before = Some(at);
+                before.insert(label, at);
                 let gap = (16.0 * scale) as i32;
                 area.map_or((at.x, at.y), |a| (a.0 + a.2 - new.width - gap, a.1 + a.3 - new.height - gap))
             }
             // Turned while small: its lower right corner stays.
             (true, Some(_)) => (at.x + old.width as i32 - new.width, at.y + old.height as i32 - new.height),
             (false, Some(place)) => {
-                *before = None;
+                before.remove(label);
                 (place.x, place.y)
             }
             (false, None) => (at.x, at.y),
@@ -172,8 +175,8 @@ pub async fn size_phone_window(
     if window.is_maximized().unwrap_or(false) {
         window.unmaximize().map_err(text)?;
     }
-    let least = if small { 90.0 } else { 200.0 };
-    window.set_min_size(Some(LogicalSize::new(least, least))).map_err(text)?;
+    let least = if small { Some(90.0) } else { least };
+    window.set_min_size(least.map(|least| LogicalSize::new(least, least))).map_err(text)?;
     window.set_always_on_top(small || pinned).map_err(text)?;
     window.set_size(new).map_err(text)?;
     window.set_position(PhysicalPosition::new(corner.0, corner.1)).map_err(text)

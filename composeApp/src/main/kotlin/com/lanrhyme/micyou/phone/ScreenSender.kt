@@ -32,6 +32,8 @@ import java.io.OutputStream
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.nio.ByteBuffer
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * Sends the screen to the PC as H.264 over a connection of its own, so a heavy picture
@@ -158,9 +160,7 @@ class ScreenSender(
         val size = screenSize()
         var failure: Exception? = null
         for ((longest, baseline) in listOf(1600 to true, 1600 to false, 1280 to false, 960 to false)) {
-            val scale = minOf(1f, longest.toFloat() / maxOf(size.width, size.height))
-            val width = align(size.width * scale)
-            val height = align(size.height * scale)
+            val (width, height) = pictureSize(size.width, size.height, longest)
             val encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
             try {
                 encoder.configure(format(width, height, baseline), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
@@ -198,7 +198,22 @@ class ScreenSender(
         throw IllegalStateException("no usable video encoder", failure)
     }
 
-    private fun align(value: Float) = (value / 16).toInt().coerceAtLeast(4) * 16
+    /**
+     * Encoders want steps of 16. Android fills any difference from the screen's own shape
+     * with black bars, so this takes a slightly smaller picture when its shape fits better.
+     */
+    private fun pictureSize(width: Int, height: Int, longest: Int): Pair<Int, Int> {
+        val long = maxOf(width, height)
+        val short = minOf(width, height)
+        val top = minOf(longest, long) / 16
+        fun shortFor(steps: Int) = (steps.toFloat() * short / long).roundToInt().coerceAtLeast(4)
+        val best = (top downTo top * 3 / 4).minBy { steps ->
+            abs(shortFor(steps).toFloat() * long / (steps.toFloat() * short) - 1) + (top - steps) * 0.01f / top
+        }
+        val a = best * 16
+        val b = shortFor(best) * 16
+        return if (width > height) a to b else b to a
+    }
 
     private fun format(width: Int, height: Int, baseline: Boolean) =
         MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {

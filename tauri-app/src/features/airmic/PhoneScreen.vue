@@ -36,14 +36,19 @@ function askPicture() {
   tellPhone({ action: 'picture' });
 }
 
+/** The phone's picture can end in a dark line where its size had to be rounded. */
+const RIM = 2;
+
 function draw(frame: VideoFrame) {
   const target = canvas.value;
   if (target && !closed) {
-    if (target.width !== frame.displayWidth || target.height !== frame.displayHeight) {
-      target.width = frame.displayWidth;
-      target.height = frame.displayHeight;
+    const width = frame.displayWidth - 2 * RIM;
+    const height = frame.displayHeight - 2 * RIM;
+    if (target.width !== width || target.height !== height) {
+      target.width = width;
+      target.height = height;
     }
-    target.getContext('2d', { alpha: false })?.drawImage(frame, 0, 0);
+    target.getContext('2d', { alpha: false })?.drawImage(frame, -RIM, -RIM);
     failed.value = false;
   }
   frame.close();
@@ -99,8 +104,8 @@ function onPacket(packet: ArrayBuffer) {
   const data = bytes.subarray(1);
   if (bytes[0] === 0) {
     const [width, height] = [(data[0] << 8) | data[1], (data[2] << 8) | data[3]];
-    size.value = { width, height };
-    emit('size', width, height);
+    size.value = { width: width - 2 * RIM, height: height - 2 * RIM };
+    emit('size', size.value.width, size.value.height);
     restart();
     return;
   }

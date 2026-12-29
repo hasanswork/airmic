@@ -735,6 +735,10 @@
   "airmic": {
     "settings": "Settings",
     "minimize": "Minimise",
+    "small": "Small window",
+    "large": "Large window",
+    "full": "Full screen",
+    "leaveFull": "Leave full screen",
     "close": "Close",
     "start": "Start",
     "stop": "Stop",

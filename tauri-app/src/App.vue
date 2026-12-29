@@ -18,10 +18,12 @@ import AmIcon from './features/airmic/AmIcon.vue';
 import MicPage from './features/airmic/MicPage.vue';
 import DictationPage from './features/airmic/DictationPage.vue';
 import PhonePage from './features/airmic/PhonePage.vue';
+import SmallMic from './features/airmic/SmallMic.vue';
 import SettingsPage from './features/airmic/SettingsPage.vue';
 import { DICTATION_TONE, MIC_TONE, PHONE_TONE, dictationPhase, type MicPhase } from './features/airmic/phase';
 import { useDictation } from './features/airmic/useDictation';
 import { usePhone } from './features/airmic/usePhone';
+import { useFullScreen } from './features/airmic/useFullScreen';
 import './features/airmic/airmic.css';
 import UdpWarningDialog from './features/connection/components/UdpWarningDialog.vue';
 
@@ -47,8 +49,21 @@ watch(
   { immediate: true, flush: 'sync' },
 );
 
+/** A small window for a corner of the screen, above every other window. */
+const small = ref(false);
+const { full, setFull } = useFullScreen({ allowed: () => !small.value });
+function setSmall(on: boolean) {
+  small.value = on;
+  // The large size is the one in tauri.conf.json.
+  const size = on ? { width: 316, height: 84 } : { width: 860, height: 580 };
+  command('size_window', { ...size, small: on, pinned: false }).catch((e) => {
+    small.value = !on;
+    console.error('The window was not sized:', e);
+  });
+}
+
 const startDrag = async (e: MouseEvent) => {
-  if (e.button !== 0) return;
+  if (e.button !== 0 || full.value) return;
   const target = e.target as HTMLElement;
   if (target.closest('button, a, input, select, textarea, [role="button"]')) return;
   try {
@@ -102,6 +117,12 @@ useTray(
 
 onMounted(() => void win.launch());
 
+// A question does not fit into the small window.
+watch(
+  () => win.showCloseConfirm.value || audio.showUdpWarning.value || server.showErrorDialog.value,
+  (asked) => { if (asked && small.value) setSmall(false); },
+);
+
 const appVersion = __APP_VERSION__;
 
 type Page = 'mic' | 'dictation' | 'phone' | 'settings';
@@ -128,8 +149,9 @@ const dictPhase = computed(() =>
 </script>
 
 <template>
-  <div ref="rootRef" class="airmic relative w-full h-screen overflow-hidden overscroll-none origin-center">
-    <div class="shell">
+  <div ref="rootRef" class="airmic relative w-full h-screen overflow-hidden overscroll-none origin-center" :class="{ full }">
+    <SmallMic v-if="small" :audio="audio" :server="server" :phase="phase" @grow="setSmall(false)" />
+    <div v-else class="shell">
       <aside :class="{ mac: isMacOS }" @mousedown="startDrag">
         <div class="brand"><span class="logo"><AmIcon name="mic" /></span>AirMic <small>{{ appVersion }}</small></div>
         <button class="nav" :class="{ on: page === 'mic' }" :aria-current="page === 'mic'" @click="page = 'mic'">
@@ -152,6 +174,8 @@ const dictPhase = computed(() =>
       <section>
         <div class="strip" @mousedown="startDrag" />
         <div v-if="!isMacOS" class="ctl">
+          <button v-if="!full" :aria-label="$t('airmic.small')" :title="$t('airmic.small')" @click="setSmall(true)"><AmIcon name="small" /></button>
+          <button :aria-label="$t(full ? 'airmic.leaveFull' : 'airmic.full')" :title="`${$t(full ? 'airmic.leaveFull' : 'airmic.full')} (F11)`" @click="setFull(!full)"><AmIcon :name="full ? 'unfull' : 'full'" /></button>
           <button :aria-label="$t('airmic.minimize')" @click="win.minimizeWindow()"><AmIcon name="min" /></button>
           <button class="x" :aria-label="$t('airmic.close')" @click="win.requestClose()"><AmIcon name="x" /></button>
         </div>

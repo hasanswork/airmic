@@ -25,6 +25,10 @@ export function startDragging(): Promise<void> {
   return getCurrentWindow().startDragging();
 }
 
+export function setFullscreen(on: boolean): Promise<void> {
+  return getCurrentWindow().setFullscreen(on);
+}
+
 export function isMinimized(): Promise<boolean> {
   return getCurrentWindow().isMinimized();
 }

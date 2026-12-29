@@ -47,8 +47,8 @@ android {
         applicationId = "com.airmic"
         minSdk = (if (androidCompat) libs.versions.compat.android.minSdk.get() else libs.versions.android.minSdk.get()).toInt()
         targetSdk = (if (androidCompat) libs.versions.compat.android.targetSdk.get() else libs.versions.android.targetSdk.get()).toInt()
-        versionCode = project.property("project.version.code").toString().toInt() + 17 // fork revision
-        versionName = "2.0"
+        versionCode = project.property("project.version.code").toString().toInt() + 18 // fork revision
+        versionName = "2.0.1"
         buildConfigField("String", "AIFADIAN_API_TOKEN", "\"$aifadianApiToken\"")
         buildConfigField("String", "AIFADIAN_USER_ID", "\"$aifadianUserId\"")
 

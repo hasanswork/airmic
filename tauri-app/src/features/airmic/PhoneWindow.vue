@@ -7,6 +7,7 @@ import { useTheme } from '@/features/theme/composables/useTheme';
 import AmIcon from './AmIcon.vue';
 import PhoneScreen from './PhoneScreen.vue';
 import { isPinned, keepPinned, tellPhone, usePhone, WINDOW_BAR, WINDOW_NAVS } from './usePhone';
+import { useFullScreen } from './useFullScreen';
 import './airmic.css';
 
 useTheme();
@@ -22,7 +23,7 @@ let long = 720;
 
 function size() {
   const scale = (small.value ? SMALL : long) / Math.max(picture.width, picture.height);
-  command('size_phone_window', {
+  command('size_window', {
     width: Math.round(picture.width * scale),
     height: Math.round(picture.height * scale) + (small.value ? 0 : bars()),
     small: small.value,
@@ -33,15 +34,33 @@ function onSize(width: number, height: number) {
   const before = picture;
   picture = { width, height };
   if (seen && before.width > before.height !== width > height) {
-    if (!small.value) long = Math.max(window.innerWidth, window.innerHeight - bars());
-    size();
+    if (full.value) turned = !turned;
+    else {
+      if (!small.value) keepLong();
+      size();
+    }
   }
   seen = true;
 }
 let seen = false;
+const keepLong = () => { long = Math.max(window.innerWidth, window.innerHeight - bars()); };
+
+/** Turned while it filled the screen, so the window to return to has the other shape. */
+let turned = false;
+const { full, setFull } = useFullScreen({
+  allowed: () => !small.value,
+  before(on) {
+    if (on) { keepLong(); turned = false; }
+  },
+  after(on) {
+    // Pinned as well, it would hide every program the user switches to.
+    void command('pin_phone_window', { pinned: pinned.value && !on });
+    if (!on && turned) size();
+  },
+});
 
 function setSmall(on: boolean) {
-  if (on) long = Math.max(window.innerWidth, window.innerHeight - bars());
+  if (on) keepLong();
   small.value = on;
   size();
 }
@@ -62,11 +81,12 @@ function onMove(e: PointerEvent) {
 </script>
 
 <template>
-  <div class="airmic phone-window" :class="{ small }">
+  <div class="airmic phone-window" :class="{ small, full }">
     <header v-if="!small" @mousedown.prevent>
-      <span @mousedown.left="appWindow.startDragging()">{{ $t('airmic.phone.title') }}</span>
-      <button :class="{ on: pinned }" :aria-pressed="pinned" :aria-label="$t('airmic.phone.pin')" :title="$t(pinned ? 'airmic.phone.unpin' : 'airmic.phone.pin')" @click="togglePin"><AmIcon name="pin" /></button>
-      <button :aria-label="$t('airmic.phone.small')" :title="$t('airmic.phone.small')" @click="setSmall(true)"><AmIcon name="small" /></button>
+      <span v-if="!full" @mousedown.left="appWindow.startDragging()" @dblclick="setFull(true)">{{ $t('airmic.phone.title') }}</span>
+      <button v-if="!full" :class="{ on: pinned }" :aria-pressed="pinned" :aria-label="$t('airmic.phone.pin')" :title="$t(pinned ? 'airmic.phone.unpin' : 'airmic.phone.pin')" @click="togglePin"><AmIcon name="pin" /></button>
+      <button v-if="!full" :aria-label="$t('airmic.phone.small')" :title="$t('airmic.phone.small')" @click="setSmall(true)"><AmIcon name="small" /></button>
+      <button :aria-label="$t(full ? 'airmic.leaveFull' : 'airmic.full')" :title="`${$t(full ? 'airmic.leaveFull' : 'airmic.full')} (F11)`" @click="setFull(!full)"><AmIcon :name="full ? 'unfull' : 'full'" /></button>
       <button :aria-label="$t('airmic.minimize')" :title="$t('airmic.minimize')" @click="appWindow.minimize()"><AmIcon name="min" /></button>
       <button class="x" :aria-label="$t('airmic.close')" :title="$t('airmic.close')" @click="command('close_phone_window')"><AmIcon name="x" /></button>
     </header>

@@ -68,7 +68,7 @@ function toggleWindow() {
 
 <template>
   <div class="ph" :class="{ wide }">
-    <div class="pic">
+    <div class="pic" :style="{ '--shape': `${size.width}/${size.height}` }">
       <PhoneScreen v-if="phase === 'live' && !ownWindow" :mouse="mouse" :keys="keys" :covered="status?.dark === 2" @size="(width, height) => (size = { width, height })" />
       <div v-else class="empty">
         <template v-if="phase === 'live'">

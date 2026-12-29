@@ -66,7 +66,7 @@ export interface Commands {
   watch_phone_screen: { args: { packets: Channel<ArrayBuffer> }; result: number };
   unwatch_phone_screen: { args: { id: number }; result: void };
   open_phone_window: { args: { title: string; width: number; height: number; pinned: boolean }; result: void };
-  size_phone_window: { args: { width: number; height: number; small: boolean; pinned: boolean }; result: void };
+  size_window: { args: { width: number; height: number; small: boolean; pinned: boolean }; result: void };
   pin_phone_window: { args: { pinned: boolean }; result: void };
   close_phone_window: { args: NoArgs; result: void };
 

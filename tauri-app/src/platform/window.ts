@@ -17,6 +17,10 @@ export function hideCurrentWindow(): Promise<void> {
   return getCurrentWindow().hide();
 }
 
+export function minimize(): Promise<void> {
+  return getCurrentWindow().minimize();
+}
+
 export function startDragging(): Promise<void> {
   return getCurrentWindow().startDragging();
 }

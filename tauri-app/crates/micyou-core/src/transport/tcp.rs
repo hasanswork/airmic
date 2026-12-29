@@ -786,7 +786,11 @@ async fn handle_client(
                     dark: state.dark,
                     landscape: state.landscape,
                     turns: state.turns,
+                    keys: state.keys,
                 });
+            }
+            if let Some(clip) = message.phone_clip.as_ref() {
+                events.phone_copied(clip.text.clone());
             }
             if let Some(request) = message.playback.as_ref() {
                 if !request.enabled {

@@ -122,6 +122,9 @@ button.k:disabled{opacity:.55}button.k:disabled:hover{filter:none}
 .phone-place canvas{display:block;border-radius:18px;background:#000;touch-action:none}
 .phone-place canvas.usable{cursor:pointer}
 .phone-place .oops{position:absolute;inset:auto 12px 40%}
+.phone-place .typing{position:absolute;left:12px;right:12px;bottom:12px;height:36px;resize:none;opacity:0;pointer-events:none;padding:7px 12px;border-radius:10px;background:#000;color:#fff;font-size:15px;outline:none}
+.phone-place .typing.on{opacity:1;box-shadow:0 0 0 1px #555}
+.phone-place .notice{position:absolute;bottom:14px;padding:8px 14px;border-radius:10px;background:#000;color:#fff;box-shadow:0 0 0 1px #444;pointer-events:none}
 .vol{gap:9px}
 .vline{display:flex;align-items:center;gap:12px;width:100%}.vline svg{width:20px;height:20px}
 .vline output{min-width:42px;text-align:right;font-weight:650;font-variant-numeric:tabular-nums}
@@ -142,4 +145,12 @@ input[type=range]:focus-visible{outline:2px solid var(--blue);outline-offset:2px
 }
 .airmic.phone-window{height:100vh;display:flex;flex-direction:column;background:#000;
 .phone-place{flex:1}.phone-place canvas{border-radius:0}
-.navs{gap:0;grid-template-columns:repeat(4,1fr);background:var(--side)}.navs button{height:40px;border-radius:0;box-shadow:none;background:none}.navs button:hover{background:var(--line)}}
+.navs{gap:0;grid-template-columns:repeat(4,1fr);background:#000}.navs button{height:40px;border-radius:0;box-shadow:none;background:none}.navs svg{color:#b4bac6}.navs button:hover{background:#1d1d1f}
+header{height:34px;flex:none;display:flex;background:#000;color:#b4bac6;user-select:none}
+header span{flex:1;min-width:0;padding-left:12px;font-size:13px;line-height:34px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:default}
+header button{width:36px;display:grid;place-items:center;flex:none}header svg{width:16px;height:16px}
+header button:hover{background:#1d1d1f;color:#fff}header .on{color:#6aa0ff}header .x:hover{background:#c42b1c}
+button:focus-visible{outline:2px solid #6aa0ff;outline-offset:-2px}
+.float{position:absolute;inset:0;cursor:move;display:flex;justify-content:space-between;align-items:flex-start;padding:6px;opacity:0;transition:opacity .15s;background:linear-gradient(rgba(0,0,0,.6),transparent 60px)}
+.float:hover,.float:focus-within{opacity:1}
+.float button{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:rgba(0,0,0,.7);color:#fff}.float button:hover{background:#333}.float svg{width:16px;height:16px}}

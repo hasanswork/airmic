@@ -22,9 +22,8 @@ import android.graphics.PixelFormat
 import android.os.Build
 import android.view.Gravity
 import android.view.SurfaceControl
-import android.view.SurfaceHolder
-import android.view.SurfaceView
 import android.view.View
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.widget.FrameLayout
 import com.lanrhyme.micyou.util.Logger
@@ -94,30 +93,40 @@ class Blackout(private val context: Context, private val windowType: Int) {
         runCatching { context.getSystemService(WindowManager::class.java).removeViewImmediate(old) }
     }
 
-    /** Black, but marked first, so the PC's picture never contains it. */
-    private class Cover(context: Context) : SurfaceView(context), SurfaceHolder.Callback {
-        init {
-            setZOrderOnTop(true)
-            holder.setFormat(PixelFormat.OPAQUE)
-            holder.addCallback(this)
+    /**
+     * Black, but marked first, so the PC's picture never contains it. It is the window's own
+     * surface that is marked: Android trusts that one, while a second surface on top of it
+     * would make Android drop every touch meant for the app below.
+     */
+    private inner class Cover(context: Context) : View(context), ViewTreeObserver.OnPreDrawListener {
+        override fun onAttachedToWindow() {
+            super.onAttachedToWindow()
+            viewTreeObserver.addOnPreDrawListener(this)
         }
 
-        override fun surfaceCreated(holder: SurfaceHolder) = Unit
-        override fun surfaceDestroyed(holder: SurfaceHolder) = Unit
+        override fun onDetachedFromWindow() {
+            viewTreeObserver.removeOnPreDrawListener(this)
+            super.onDetachedFromWindow()
+        }
 
-        override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        /** Before every drawing, because turning the phone may bring a new surface. */
+        override fun onPreDraw(): Boolean {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return true
             try {
+                val window = rootView.parent
+                val surface = HiddenApiBypass.getDeclaredMethod(window.javaClass, "getSurfaceControl").invoke(window) as SurfaceControl
+                check(surface.isValid) { "no surface" }
                 SurfaceControl.Transaction().use {
-                    checkNotNull(onlyHere).invoke(it, surfaceControl, true)
+                    checkNotNull(onlyHere).invoke(it, surface, true)
                     it.apply()
                 }
-                val canvas = holder.lockCanvas() ?: return
-                canvas.drawColor(Color.BLACK)
-                holder.unlockCanvasAndPost(canvas)
+                setBackgroundColor(Color.BLACK)
             } catch (e: Exception) {
                 Logger.w(TAG, "The screen cannot be covered: ${e.message}")
+                background = null
+                level = DIM
             }
+            return true
         }
     }
 

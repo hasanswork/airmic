@@ -998,8 +998,8 @@
       "previous": "Previous song",
       "play": "Play or pause",
       "next": "Next song",
-      "mouse": "Use the mouse",
-      "mouseHint": "Click and scroll on the picture",
+      "mouse": "Use the mouse and keyboard",
+      "mouseHint": "Click, scroll and type on the picture. Ctrl+C and Ctrl+V work too.",
       "mouseSetup": "On the phone: Accessibility, AirMic, turn it on. Greyed out? See Settings in AirMic there.",
       "back": "Back",
       "home": "Home",
@@ -1010,7 +1010,15 @@
       "backHere": "Back in here",
       "stop": "Stop showing",
       "elsewhere": "Shown in its own window.",
-      "bringBack": "Bring it back"
+      "bringBack": "Bring it back",
+      "noKeys": "Typing needs AirMic 2.0 and Android 13 on the phone.",
+      "typing": "Type on the phone",
+      "onlyText": "Only text can be pasted.",
+      "tooLong": "That text is too long to paste.",
+      "pin": "Keep on top",
+      "unpin": "Do not keep on top",
+      "small": "Small window",
+      "large": "Large window"
     }
   }
 }

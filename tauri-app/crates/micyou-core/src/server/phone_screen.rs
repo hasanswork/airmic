@@ -52,6 +52,8 @@ pub struct PhoneStatus {
     pub landscape: bool,
     /// Steps of the phone's volume keys, counted while its sound is here.
     pub turns: i32,
+    /// This PC's keyboard can type on the phone.
+    pub keys: bool,
 }
 
 /// Takes one packet (its kind, then its data) and returns false once its window is gone.
@@ -132,6 +134,24 @@ impl PhoneScreen {
             }
         }
         inner.status = status;
+    }
+
+    /// Puts text copied on the phone on this PC's clipboard, while its screen is shown.
+    pub fn copied(&self, text: String) {
+        if text.is_empty() || self.lock().last_screen != 2 {
+            return;
+        }
+        // Another program may hold the clipboard for a moment.
+        std::thread::spawn(move || {
+            for _ in 0..10 {
+                match arboard::Clipboard::new().and_then(|mut board| board.set_text(text.as_str())) {
+                    Ok(()) => return,
+                    Err(e) => log::debug!("[Phone] clipboard busy: {e}"),
+                }
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+            log::warn!("[Phone] the copied text did not reach the clipboard");
+        });
     }
 
     /// Opens the port for the picture and asks the phone, which asks its owner.

@@ -23,6 +23,7 @@ message MessageWrapper {
     // AirMic: the phone's screen, volume and songs, used from the PC.
     PhoneCommand phoneCommand = 103;
     PhoneState phoneState = 104;
+    PhoneClip phoneClip = 105;
 }
 
 // PC to phone: one thing to do. What value, x and y mean depends on the action.
@@ -33,6 +34,13 @@ message PhoneCommand {
     float y = 4;
     bytes token = 5;        // the one-time key for the picture's own connection
     bool away = 6;          // with the picture: the sound comes too, and the phone goes black
+    string text = 7;        // what was typed or pasted on the PC, or the name of an edit
+    int32 meta = 8;         // held with a key: 1 shift, 2 ctrl
+}
+
+// Phone to PC: text copied on the phone, for the PC's clipboard.
+message PhoneClip {
+    string text = 1;
 }
 
 // Phone to PC, at the start and at every change.
@@ -46,6 +54,7 @@ message PhoneState {
     int32 dark = 7;         // the phone's own screen: 0 as always, 1 dimmed, 2 black
     bool landscape = 8;     // turned to landscape by the PC
     int32 turns = 9;        // steps of the phone's volume keys while the PC has its sound
+    bool keys = 10;         // the PC's keyboard can type on the phone (Android 13 and newer)
 }
 
 // Phone to PC: the microphone now in use. PC to phone: ask the phone to change it.

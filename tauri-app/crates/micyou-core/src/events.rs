@@ -42,6 +42,8 @@ pub trait ServerEvents: Send + Sync + 'static {
     fn mic_source_changed(&self, _headset: bool) {}
     /// AirMic: the phone's volume, songs or screen changed.
     fn phone_status_changed(&self, _status: crate::server::phone_screen::PhoneStatus) {}
+    /// AirMic: text was copied on the phone.
+    fn phone_copied(&self, _text: String) {}
 }
 
 #[derive(serde::Serialize, Clone, Debug, Default)]

@@ -30,6 +30,9 @@ export const ICONS = {
   home: ['0 0 24 24', '<circle cx="12" cy="12" r="6"/>'],
   recents: ['0 0 24 24', '<rect x="6.500" y="6.500" width="11" height="11" rx="2"/>'],
   turn: ['0 0 24 24', '<rect x="2.500" y="10.500" width="19" height="10" rx="2.500"/><path d="M8 7a6 6 0 0 1 9-2.500M17 1.500v3.200h-3.200"/>'],
+  pin: ['0 0 24 24', '<path d="M9 3.500h6l-1 6 3.500 3.500v2h-11v-2L10 9.500zM12 15v6"/>'],
+  small: ['0 0 24 24', '<rect x="3" y="4.500" width="18" height="15" rx="2.500"/><rect x="12" y="12" width="6.500" height="5" rx="1" fill="currentColor" stroke="none"/>'],
+  grow: ['0 0 24 24', '<path d="M13.500 5H19v5.500M19 5l-6 6M10.500 19H5v-5.500M5 19l6-6"/>'],
   mouse: ['0 0 24 24', '<path d="M6 4l12 7-5.200 1.600L10.500 18z"/>'],
 } as const;
 

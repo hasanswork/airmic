@@ -99,6 +99,7 @@ import com.lanrhyme.micyou.viewmodel.TransportProtocol
 import com.lanrhyme.micyou.network.hasControlMessage
 import com.lanrhyme.micyou.network.MuteMessage
 import com.lanrhyme.micyou.network.MicSource
+import com.lanrhyme.micyou.network.PhoneClip
 import com.lanrhyme.micyou.network.PlaybackControl
 import com.lanrhyme.micyou.network.PluginMessage
 import com.lanrhyme.micyou.network.PongMessage
@@ -925,7 +926,11 @@ class AudioEngine constructor() {
                         if (_pcSoundEnabled.value) {
                             channel.send(MessageWrapper(playback = PlaybackControl(true)))
                         }
-                        PhoneRemote.attach(channel) { state -> channel.trySend(MessageWrapper(phoneState = state)) }
+                        PhoneRemote.attach(
+                            channel,
+                            { state -> channel.trySend(MessageWrapper(phoneState = state)) },
+                            { text -> channel.trySend(MessageWrapper(phoneClip = PhoneClip(text))) }
+                        )
                         // Size raw PCM so the custom header plus worst-case protobuf/FEC metadata stays <= 1472 bytes.
                         val udpSafePayloadSize = UDP_PCM_PAYLOAD_SIZE
                         val bytesPerSample = resolvedAudioFormat.bytesPerSample

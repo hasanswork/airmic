@@ -239,6 +239,7 @@ class ScreenService : Service() {
             val sender = ScreenSender(this, allowed, target) { main.post { end() } }
             ScreenShare.sender = sender
             ScreenShare.state = ScreenShare.ON
+            PhoneClipboard.begin()
             ScreenShare.updateDark()
             sender.start()
         } catch (e: Exception) {

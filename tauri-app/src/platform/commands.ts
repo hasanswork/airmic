@@ -60,12 +60,14 @@ export interface Commands {
 
   // The phone's screen, volume and songs
   get_phone_status: { args: NoArgs; result: PhoneStatus | null };
-  phone_command: { args: { action: string; value?: number; x?: number; y?: number }; result: void };
+  phone_command: { args: { action: string; value?: number; x?: number; y?: number; text?: string; meta?: number }; result: void };
   show_phone_screen: { args: NoArgs; result: void };
   stop_phone_screen: { args: NoArgs; result: void };
   watch_phone_screen: { args: { packets: Channel<ArrayBuffer> }; result: number };
   unwatch_phone_screen: { args: { id: number }; result: void };
-  open_phone_window: { args: { title: string; width: number; height: number }; result: void };
+  open_phone_window: { args: { title: string; width: number; height: number; pinned: boolean }; result: void };
+  size_phone_window: { args: { width: number; height: number; small: boolean; pinned: boolean }; result: void };
+  pin_phone_window: { args: { pinned: boolean }; result: void };
   close_phone_window: { args: NoArgs; result: void };
 
   // Audio devices and DSP

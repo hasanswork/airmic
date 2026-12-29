@@ -361,4 +361,6 @@ export interface PhoneStatus {
   dark: 0 | 1 | 2;
   /** Turned to landscape from here. */
   landscape: boolean;
+  /** This PC's keyboard can type on the phone. */
+  keys: boolean;
 }

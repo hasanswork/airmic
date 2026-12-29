@@ -6,8 +6,16 @@ export type PhonePhase = 'none' | 'old' | 'off' | 'ask' | 'live';
 export type PhonePress = 'previous' | 'play' | 'next' | 'back' | 'home' | 'recents' | 'mouse_setup' | 'picture';
 
 const MOUSE_KEY = 'airmic-phone-mouse';
+/** Heights in the phone's own window: its title bar, and Back, Home and Recents below. */
+export const WINDOW_BAR = 34;
+export const WINDOW_NAVS = 40;
+const PIN_KEY = 'airmic-phone-pinned';
 
-interface Order { action: string; value?: number; x?: number; y?: number }
+/** The phone's own window stays above the others, until its pin is taken out. */
+export const isPinned = () => localStorage.getItem(PIN_KEY) !== '0';
+export const keepPinned = (on: boolean) => localStorage.setItem(PIN_KEY, on ? '1' : '0');
+
+interface Order { action: string; value?: number; x?: number; y?: number; text?: string; meta?: number }
 const queue: Order[] = [];
 let sending = false;
 
@@ -16,6 +24,8 @@ export function tellPhone(order: Order) {
   const last = queue[queue.length - 1];
   if (last && last.action === order.action && (order.action === 'move' || order.action === 'volume')) {
     queue[queue.length - 1] = order;
+  } else if (last && last.action === 'text' && order.action === 'text') {
+    last.text = `${last.text}${order.text}`;
   } else {
     queue.push(order);
   }
@@ -91,7 +101,9 @@ export function usePhone(connected: () => boolean) {
   }
   const mouse = computed(() => mouseWanted.value && !!status.value?.mouse);
 
-  return { status, phase, show, stop, mouse, mouseWanted, wantMouse };
+  const keys = computed(() => mouse.value && !!status.value?.keys);
+
+  return { status, phase, show, stop, mouse, keys, mouseWanted, wantMouse };
 }
 
 export type Phone = ReturnType<typeof usePhone>;

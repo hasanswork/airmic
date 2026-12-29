@@ -224,7 +224,7 @@ fun calculateUdpPort(tcpPort: Int): Int {
 /** 判断 MessageWrapper 是否包含控制消息（应通过 TCP 发送） */
 fun MessageWrapper.hasControlMessage(): Boolean {
     return connect != null || mute != null || ping != null || pong != null || pluginMessage != null ||
-        playback != null || micSource != null || phoneState != null
+        playback != null || micSource != null || phoneState != null || phoneClip != null
 }
 
 @OptIn(ExperimentalSerializationApi::class)
@@ -255,7 +255,9 @@ data class MessageWrapper(
     @ProtoNumber(103)
     val phoneCommand: PhoneCommand? = null,
     @ProtoNumber(104)
-    val phoneState: PhoneState? = null
+    val phoneState: PhoneState? = null,
+    @ProtoNumber(105)
+    val phoneClip: PhoneClip? = null
 )
 
 /** PC to phone: one thing to do. What [value], [x] and [y] mean depends on the action. */
@@ -276,7 +278,21 @@ class PhoneCommand(
     val token: ByteArray = ByteArray(0),
     /** With the picture: the sound goes to the PC too, and the phone goes black. */
     @ProtoNumber(6)
-    val away: Boolean = false
+    val away: Boolean = false,
+    /** What was typed or pasted on the PC, or the name of an edit. */
+    @ProtoNumber(7)
+    val text: String = "",
+    /** Held with a key: 1 shift, 2 ctrl. */
+    @ProtoNumber(8)
+    val meta: Int = 0
+)
+
+/** Phone to PC: text copied on the phone, for the PC's clipboard. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+class PhoneClip(
+    @ProtoNumber(1)
+    val text: String = ""
 )
 
 /** Phone to PC, at the start and at every change. */
@@ -308,7 +324,10 @@ data class PhoneState(
     val landscape: Boolean = false,
     /** Steps of the volume keys, counted while the PC has the sound. */
     @ProtoNumber(9)
-    val turns: Int = 0
+    val turns: Int = 0,
+    /** The PC's keyboard can type here (Android 13 and newer). */
+    @ProtoNumber(10)
+    val keys: Boolean = false
 )
 
 /** Phone to PC: the microphone now in use. PC to phone: ask the phone to change it. */

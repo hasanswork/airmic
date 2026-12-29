@@ -841,7 +841,7 @@ private fun AirMicSettings(state: AppUiState, viewModel: MainViewModel, onClose:
             }
 
             SettingsCard {
-                Text("Use this phone with the PC's mouse", fontWeight = FontWeight.SemiBold)
+                Text("Use this phone with the PC's mouse and keyboard", fontWeight = FontWeight.SemiBold)
                 Text(
                     "Works while the phone's screen is shown in AirMic on the PC. In Accessibility, open AirMic and turn it on. " +
                         "If Android calls it a restricted setting: Settings, Apps, AirMic, the three dots, Allow restricted settings.",

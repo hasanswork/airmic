@@ -31,8 +31,9 @@ import com.lanrhyme.micyou.network.PhoneCommand
 import com.lanrhyme.micyou.util.Logger
 
 /**
- * Turns the PC's mouse into touches. The user turns it on in the phone's Accessibility
- * settings. It can touch and press Back, Home and Recents; it cannot read the screen.
+ * Turns the PC's mouse into touches and its keys into typing. The user turns it on in the
+ * phone's Accessibility settings. It cannot read the screen; it does see the text field in
+ * use, to type in it and to copy what is selected there.
  */
 class MouseService : AccessibilityService() {
     private val main = Handler(Looper.getMainLooper())
@@ -44,6 +45,7 @@ class MouseService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        main.removeCallbacks(goOn)
         if (current === this) {
             current = null
             ScreenShare.updateDark()
@@ -54,6 +56,41 @@ class MouseService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
     override fun onInterrupt() = Unit
 
+    // ---- Everything in the order it was done on the PC ----
+
+    private val orders = ArrayDeque<PhoneCommand>()
+    private var keysDoneAt = 0L
+    private val goOn = Runnable { work() }
+
+    private fun take(command: PhoneCommand) {
+        orders.add(command)
+        work()
+    }
+
+    /**
+     * An app takes text at once but keys a moment later, so what follows a key waits a little.
+     * While the clipboard is being read the text field is not there, so everything waits.
+     */
+    private fun work() {
+        main.removeCallbacks(goOn)
+        while (orders.isNotEmpty()) {
+            val now = SystemClock.uptimeMillis()
+            val isKey = orders.first().action == "key"
+            val wait = when {
+                PhoneClipboard.isBusy { !canType || typing.hasField } -> 30L
+                !isKey && now < keysDoneAt -> keysDoneAt - now
+                else -> 0L
+            }
+            if (wait > 0) {
+                main.postDelayed(goOn, wait)
+                return
+            }
+            val next = orders.removeFirst()
+            handle(next)
+            if (isKey) keysDoneAt = SystemClock.uptimeMillis() + 40
+        }
+    }
+
     private fun handle(command: PhoneCommand) {
         when (command.action) {
             "back" -> performGlobalAction(GLOBAL_ACTION_BACK)
@@ -63,8 +100,13 @@ class MouseService : AccessibilityService() {
             "move" -> move(place(command))
             "up" -> lift(place(command))
             "wheel" -> wheel(place(command), command.value)
+            "text", "key", "edit", "paste" -> if (canType) typing.handle(command)
+            else if (command.action == "paste") PhoneClipboard.put(this, command.text)
+            "clip" -> PhoneClipboard.fetch(this, always = false, hadField = canType && typing.hasField)
         }
     }
+
+    private val typing by lazy { Typing(this) }
 
     @Suppress("DEPRECATION")
     private fun screen(): DisplayMetrics = DisplayMetrics().also {
@@ -217,11 +259,14 @@ class MouseService : AccessibilityService() {
 
         val isOn: Boolean get() = current != null
 
+        /** Typing from outside the phone's keyboard came with Android 13. */
+        val canType: Boolean get() = isOn && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
         internal fun blackout(): Blackout? =
             current?.let { Blackout(it, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY) }
 
         fun act(command: PhoneCommand) {
-            current?.handle(command)
+            current?.take(command)
         }
     }
 }

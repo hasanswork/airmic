@@ -55,9 +55,10 @@ object PhoneRemote {
     var note = ""
 
     /** A connection to a PC began: report the phone's state to it until [detach]. */
-    fun attach(session: Any, send: (PhoneState) -> Unit) {
+    fun attach(session: Any, send: (PhoneState) -> Unit, sendClip: (String) -> Unit) {
         scope.launch {
             owner = session
+            PhoneClipboard.toPc = sendClip
             reports?.cancel()
             reports = scope.launch {
                 var last: PhoneState? = null
@@ -79,6 +80,7 @@ object PhoneRemote {
         scope.launch {
             if (owner !== session) return@launch
             owner = null
+            PhoneClipboard.toPc = null
             reports?.cancel()
             reports = null
         }
@@ -97,7 +99,8 @@ object PhoneRemote {
             sound = PhoneSound.isOn,
             dark = ScreenShare.dark,
             landscape = ScreenShare.landscape,
-            turns = PhoneSound.turns
+            turns = PhoneSound.turns,
+            keys = MouseService.canType
         )
     }
 
@@ -131,7 +134,7 @@ object PhoneRemote {
             "screen_stop" -> ScreenShare.stop(context)
             "picture" -> ScreenShare.refresh()
             "mouse_setup" -> openMouseSetup(context)
-            // The mouse only reaches a phone whose screen its owner chose to show.
+            // The mouse and keyboard only reach a phone whose screen its owner chose to show.
             else -> if (ScreenShare.state == ScreenShare.ON) MouseService.act(command)
         }
     }

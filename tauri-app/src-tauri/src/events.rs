@@ -90,6 +90,11 @@ impl ServerEvents for TauriEventSink {
             self.emit("phone-status", state.phone_screen.status());
         }
     }
+    fn phone_copied(&self, text: String) {
+        if let Some(state) = self.0.try_state::<ServerState>() {
+            state.phone_screen.copied(text);
+        }
+    }
     fn playback_changed(&self, status: PlaybackStatus) {
         self.emit("playback-changed", status);
     }

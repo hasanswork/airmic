@@ -1,10 +1,11 @@
 <script setup lang="ts">
-// The phone's picture, as large as its place allows, and the mouse on it.
+// The phone's picture, as large as its place allows, with the mouse and keyboard on it.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { command, openChannel } from '@/platform';
+import { appWindow, command, openChannel } from '@/platform';
+import { useListeners } from '@/shared/lib/listeners';
 import { tellPhone } from './usePhone';
 
-const props = defineProps<{ mouse: boolean; covered: boolean }>();
+const props = defineProps<{ mouse: boolean; keys: boolean; covered: boolean; own?: boolean }>();
 const emit = defineEmits<{ size: [width: number, height: number] }>();
 
 const place = ref<HTMLElement | null>(null);
@@ -165,6 +166,8 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   closed = true;
   if (down) tellPhone({ action: 'up', x: last.x, y: last.y });
+  fetchCopied();
+  window.clearTimeout(noticeEnds);
   observer?.disconnect();
   window.clearInterval(asking);
   window.clearInterval(coverCheck);
@@ -186,6 +189,8 @@ function onDown(e: PointerEvent) {
   if (!props.mouse || e.button !== 0) return;
   canvas.value!.setPointerCapture(e.pointerId);
   down = true;
+  touched = true;
+  takeKeys();
   tellPhone({ action: 'down', ...at(e) });
 }
 function onMove(e: PointerEvent) {
@@ -215,6 +220,79 @@ function onWheel(e: WheelEvent) {
     if (value) tellPhone({ action: 'wheel', value, ...spot });
   }, 30);
 }
+
+// ---- Keyboard: a hidden text field takes the typing, so every layout and input method works ----
+
+const typing = ref<HTMLTextAreaElement | null>(null);
+/** Shown while an input method composes a word, which is not on the phone yet. */
+const typed = ref(false);
+const notice = ref('');
+let noticeEnds = 0;
+/** Longer texts do not fit through the phone's clipboard; the phone has the same limit. */
+const LONGEST = 100_000;
+
+const KEYS: Record<string, number> = {
+  Enter: 66, Backspace: 67, Delete: 112, Tab: 61, ArrowUp: 19, ArrowDown: 20, ArrowLeft: 21, ArrowRight: 22,
+  Home: 122, End: 123, PageUp: 92, PageDown: 93,
+};
+const EDITS: Record<string, string> = { a: 'all', c: 'copy', x: 'cut', z: 'undo', y: 'redo' };
+
+const takeKeys = () => { if (props.keys) typing.value?.focus({ preventScroll: true }); };
+watch(() => props.keys, () => { if (props.own) window.setTimeout(takeKeys); });
+onMounted(() => { if (props.own) takeKeys(); });
+
+function say(what: string) {
+  notice.value = what;
+  window.clearTimeout(noticeEnds);
+  noticeEnds = window.setTimeout(() => { notice.value = ''; }, 3000);
+}
+function onKey(e: KeyboardEvent) {
+  // Being composed: the input method has this key.
+  if (e.isComposing || e.keyCode === 229) return;
+  const ctrl = e.ctrlKey && !e.altKey && !e.getModifierState('AltGraph');
+  const letter = e.key.toLowerCase();
+  if (ctrl && letter === 'v') return;
+  if (ctrl && letter in EDITS) {
+    touched ||= letter === 'c' || letter === 'x';
+    tellPhone({ action: 'edit', text: letter === 'z' && e.shiftKey ? 'redo' : EDITS[letter] });
+  } else if (e.key in KEYS && !e.altKey) {
+    tellPhone({ action: 'key', value: KEYS[e.key], meta: (e.shiftKey ? 1 : 0) + (ctrl ? 2 : 0) });
+  } else if (e.key === 'Escape') {
+    tellPhone({ action: 'back' });
+  } else if (!ctrl && !/^F\d+$/.test(e.key)) {
+    return;
+  }
+  e.preventDefault();
+}
+function sendTyped(e: Event) {
+  if ((e as InputEvent).isComposing) return;
+  const text = typing.value!.value;
+  typing.value!.value = '';
+  if (text) tellPhone({ action: 'text', text });
+}
+function onComposed(e: Event) {
+  typed.value = false;
+  sendTyped(e);
+}
+function onPaste(e: ClipboardEvent) {
+  e.preventDefault();
+  const text = e.clipboardData?.getData('text/plain').replace(/\r\n/g, '\n') ?? '';
+  if (!text) say('onlyText');
+  else if (text.length > LONGEST) say('tooLong');
+  else tellPhone({ action: 'paste', text });
+}
+
+// Something may have been copied on the phone: bring it along when another program is used.
+let touched = false;
+function fetchCopied() {
+  if (!touched || !props.mouse) return;
+  touched = false;
+  tellPhone({ action: 'clip' });
+}
+void useListeners()(appWindow.onFocusChanged((focused) => {
+  if (!focused) fetchCopied();
+  else if (props.own) takeKeys();
+}));
 </script>
 
 <template>
@@ -225,6 +303,7 @@ function onWheel(e: WheelEvent) {
       :style="shown"
       role="img"
       :aria-label="$t('airmic.phone.picture')"
+      @mousedown.prevent
       @pointerdown="onDown"
       @pointermove="onMove"
       @pointerup="onUp"
@@ -232,6 +311,12 @@ function onWheel(e: WheelEvent) {
       @contextmenu.prevent="onContext"
       @wheel.prevent="onWheel"
     />
+    <textarea
+      v-if="keys" ref="typing" class="typing" :class="{ on: typed }" autocomplete="off" autocapitalize="off" spellcheck="false"
+      :aria-label="$t('airmic.phone.typing')" @keydown="onKey" @input="sendTyped" @compositionend="onComposed" @paste="onPaste"
+      @compositionstart="typed = true" @blur="typed = false"
+    />
+    <p v-if="notice" class="notice" role="status">{{ $t(`airmic.phone.${notice}`) }}</p>
     <p v-if="failed" class="oops">{{ $t('airmic.phone.cannotShow') }}</p>
   </div>
 </template>

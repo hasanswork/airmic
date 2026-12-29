@@ -6,11 +6,11 @@ import AmIcon from './AmIcon.vue';
 import AmSwitch from './AmSwitch.vue';
 import PhoneScreen from './PhoneScreen.vue';
 import { PHONE_TONE } from './phase';
-import { tellPhone, type Phone, type PhonePress } from './usePhone';
+import { isPinned, tellPhone, WINDOW_BAR, WINDOW_NAVS, type Phone, type PhonePress } from './usePhone';
 
 const props = defineProps<{ phone: Phone; ownWindow: boolean }>();
 const { t } = useI18n();
-const { status, phase, mouse, mouseWanted } = props.phone;
+const { status, phase, mouse, keys, mouseWanted } = props.phone;
 
 const ready = computed(() => !!status.value);
 const size = ref({ width: 9, height: 20 });
@@ -60,7 +60,8 @@ function toggleWindow() {
   command('open_phone_window', {
     title: t('airmic.phone.title'),
     width: Math.round(width * scale),
-    height: Math.round(height * scale) + (mouse.value ? 40 : 0),
+    pinned: isPinned(),
+    height: Math.round(height * scale) + WINDOW_BAR + (mouse.value ? WINDOW_NAVS : 0),
   }).catch((e) => console.error('The window did not open:', e));
 }
 </script>
@@ -68,7 +69,7 @@ function toggleWindow() {
 <template>
   <div class="ph" :class="{ wide }">
     <div class="pic">
-      <PhoneScreen v-if="phase === 'live' && !ownWindow" :mouse="mouse" :covered="status?.dark === 2" @size="(width, height) => (size = { width, height })" />
+      <PhoneScreen v-if="phase === 'live' && !ownWindow" :mouse="mouse" :keys="keys" :covered="status?.dark === 2" @size="(width, height) => (size = { width, height })" />
       <div v-else class="empty">
         <template v-if="phase === 'live'">
           <AmIcon name="out" /><span>{{ $t('airmic.phone.elsewhere') }}</span>
@@ -127,7 +128,7 @@ function toggleWindow() {
             <div>
               <b>{{ $t('airmic.phone.mouse') }}</b>
               <small v-if="mouseWanted && !status?.mouse" class="todo">{{ $t('airmic.phone.mouseSetup') }}</small>
-              <small v-else>{{ $t('airmic.phone.mouseHint') }}</small>
+              <small v-else>{{ $t(mouse && !keys ? 'airmic.phone.noKeys' : 'airmic.phone.mouseHint') }}</small>
             </div>
             <AmSwitch v-model="wantMouse" :label="$t('airmic.phone.mouse')" />
           </div>
